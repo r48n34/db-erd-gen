@@ -14,7 +14,7 @@ function DeleteAllSchemeBtn({ showsFormat = "NavLink" }: DeleteAllSchemeBtnProps
     const deleteAllTemplate = useTemplateStoreStore((state) => state.deleteAllTemplate);
 
     const openDeleteModal = () => openConfirmModal({
-        title: 'New projects',
+        title: 'Delete all schemes',
         children: (
             <Text size="sm">
                 All Scheme will be deleted. Are you sure to do this?

@@ -101,7 +101,8 @@ function SavedSchemeList({ closeModal }: SavedSchemeListProps) {
                             <ActionIcon
                                 variant="light"
                                 onClick={() => {
-                                    importTableObj(v.data);
+                                    // Deep copy so the loaded scheme does not alias the stored template
+                                    importTableObj(structuredClone(v.data));
                                     !!closeModal && closeModal()
                                     commonSuccessActions();
                                 }}

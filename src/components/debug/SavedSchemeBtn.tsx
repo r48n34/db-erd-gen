@@ -21,8 +21,9 @@ function SavedScheme({ types }: SavedSchemeProps){
     const addTemplate = useTemplateStoreStore((state) => state.addTemplate);
     const importTableObj = useTableStore((state) => state.tableArray);
 
+    // Only one instance may react to the shortcut, otherwise Ctrl+S opens two modals
     useHotkeys([
-        ['ctrl+S', () => setOpened(true)],
+        ['ctrl+S', () => { types === "btn" && setOpened(true) }],
     ]);
 
     function addCurrentSchemeToTemplateList(){
@@ -36,7 +37,8 @@ function SavedScheme({ types }: SavedSchemeProps){
             return;
         }
 
-        addTemplate(schemeName, importTableObj);
+        // Deep copy so later edits of the live tables cannot mutate the saved template
+        addTemplate(schemeName, structuredClone(importTableObj));
         commonSuccessActions();
         setOpened(false)
     }

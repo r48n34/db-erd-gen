@@ -120,7 +120,7 @@ export const postgresTypeArray: PostgresTypeArray[] = [
     },
     {
         label: "bit varying",
-        value: "bit varying ",
+        value: "bit varying",
         group: "bit",
         tsTypes: "string",
         knexKey: {

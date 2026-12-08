@@ -1,19 +1,19 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import ReactFlow, { 
+import { useCallback, useEffect, useMemo } from 'react';
+import {
+    ReactFlow,
     Controls,
     Background,
-    applyNodeChanges,
-    applyEdgeChanges,
-    NodeChange,
-    EdgeChange,
+    useNodesState,
+    useEdgesState,
     Panel,
     Node,
     Edge,
-} from 'reactflow';
+} from '@xyflow/react';
 import DataTableNode from './node/DataTableNode';
 import { Badge, Group } from '@mantine/core';
 
 import { inputDataToNodeAndEdges } from '../utilis/inputData/inputDataToNode';
+import { isSameNodeData } from '../utilis/inputData/nodeDataUtils';
 import { Table, TablePosition } from '../interface/inputData';
 
 import useTableStore from '../store/zustandStore';
@@ -29,32 +29,44 @@ function ERTableComp({ tableArray, updateTablePositions }: ERTableProps){
 
     const update = useTableStore((state) => state.update);
 
-    const [nodes, setNodes] = useState<Node<any>[]>([]);
-    const [edges, setEdges] = useState<Edge<any>[]>([]);
+    const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
+    const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
 
     useEffect(() => {
         const testData = inputDataToNodeAndEdges(tableArray);
-        
-        setNodes(testData.nodes);
+
+        // Merge into the existing nodes so xyflow state (measured size, selection,
+        // dragging) and the node data identity survive a store update.
+        setNodes(prevNodes => {
+            const prevById = new Map(prevNodes.map(node => [node.id, node]));
+
+            return testData.nodes.map(nextNode => {
+                const prevNode = prevById.get(nextNode.id);
+
+                if (!prevNode) {
+                    return nextNode;
+                }
+
+                // Keeping the previous data object lets the memoised rows inside
+                // DataTableNode bail out of re-rendering untouched tables.
+                const keepPrevData = isSameNodeData(prevNode.data, nextNode.data);
+
+                return {
+                    ...prevNode,
+                    ...nextNode,
+                    data: keepPrevData ? prevNode.data : nextNode.data,
+                };
+            });
+        });
         setEdges(testData.edges);
 
-    }, [tableArray, update]);
-
-    const onNodesChange = useCallback(
-        (changes: NodeChange[]) => {
-            setNodes((nds) => applyNodeChanges(changes, nds))
-        },[]
-    );
+    }, [tableArray, update, setNodes, setEdges]);
 
     const onNodeDragStop = useCallback(
-        (_: React.MouseEvent, node: Node,) => {          
-            !!updateTablePositions && updateTablePositions(node.data.name, node.position);
-        },[]
-    );
-
-    const onEdgesChange = useCallback(
-        (changes: EdgeChange[]) => setEdges((eds) => applyEdgeChanges(changes, eds)),
-        [setEdges, tableArray]
+        (_: MouseEvent | TouchEvent, node: Node) => {
+            const tableName = (node.data as { name?: string } | undefined)?.name ?? '';
+            !!updateTablePositions && updateTablePositions(tableName, node.position);
+        },[updateTablePositions]
     );
 
     const nodeTypes = useMemo(() => ({ textUpdater: DataTableNode }), []);

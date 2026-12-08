@@ -22,7 +22,7 @@ function DeleteAllData({ showsFormat = "NavLink" }: DeleteAllDataProps) {
             </Text>
         ),
         labels: { confirm: 'Confirm', cancel: 'Cancel' },
-        onCancel: () => console.log(),
+        onCancel: () => {},
         onConfirm: () => {
             deleteAllRecord()
             commonSuccessActions();
@@ -52,7 +52,7 @@ function DeleteAllData({ showsFormat = "NavLink" }: DeleteAllDataProps) {
                         leftSection={<IconFile size={16} stroke={1.5} />}
                         onClick={() => openDeleteAllDataModal()}
                     >
-                        New File
+                        Delete all tables
                     </Menu.Item>
                 )
             }

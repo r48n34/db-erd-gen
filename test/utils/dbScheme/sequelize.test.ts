@@ -129,12 +129,12 @@ describe('For Sequelize Scheme', () => {
 	test('maps field types and options into Sequelize createTable blocks', () => {
 		expect(schemeStr).toContain(`const { DataTypes } = require('sequelize');`)
 		expect(schemeStr).toContain(`await queryInterface.createTable('users', {`)
-		expect(schemeStr).toContain(`type: Sequelize.BIGINT, { primaryKey: true, autoIncrement: true, allowNull: false }`)
-		expect(schemeStr).toContain(`type: Sequelize.STRING, { allowNull: false, unique: true }`)
+		expect(schemeStr).toContain(`type: Sequelize.BIGINT,\n\t\t\tprimaryKey: true,\n\t\t\tautoIncrement: true,\n\t\t\tallowNull: false`)
+		expect(schemeStr).toContain(`type: Sequelize.STRING,\n\t\t\tallowNull: false,\n\t\t\tunique: true`)
 		expect(schemeStr).toContain(`type: Sequelize.JSON`)
-		expect(schemeStr).toContain(`type: Sequelize.DATE, { allowNull: false }`)
-		expect(schemeStr).toContain(`type: Sequelize.INTEGER, { primaryKey: true, autoIncrement: true, allowNull: false }`)
-		expect(schemeStr).toContain(`type: Sequelize.DECIMAL, { allowNull: false }`)
+		expect(schemeStr).toContain(`type: Sequelize.DATE,\n\t\t\tallowNull: false`)
+		expect(schemeStr).toContain(`type: Sequelize.INTEGER,\n\t\t\tprimaryKey: true,\n\t\t\tautoIncrement: true,\n\t\t\tallowNull: false`)
+		expect(schemeStr).toContain(`type: Sequelize.DECIMAL,\n\t\t\tallowNull: false`)
 		expect(schemeStr).toContain(`type: Sequelize.BOOLEAN`)
 		expect(schemeStr).toContain(`type: Sequelize.TEXT`)
 		expect(schemeStr).toContain(`type: Sequelize.DATEONLY`)
@@ -151,5 +151,55 @@ describe('For Sequelize Scheme', () => {
 		expect(schemeStr).toContain(`field: 'id'`)
 		expect(schemeStr).toContain(`await queryInterface.dropTable('orders');`)
 		expect(schemeStr).toContain(`await queryInterface.dropTable('users');`)
+	})
+})
+
+describe('For Sequelize Scheme fallback types', () => {
+	const fallbackScheme: Table[] = [
+		{
+			name: 'logs',
+			columns: [
+				{
+					id: '1',
+					name: 'id',
+					dataType: 'uuid',
+					isPrimaryKey: true,
+					notNull: true,
+					unique: false,
+				},
+				{
+					id: '2',
+					name: 'payload',
+					// not part of the explicit type map, so it exercises the STRING fallback
+					dataType: 'inet',
+					isPrimaryKey: false,
+					notNull: false,
+					unique: false,
+				},
+				{
+					id: '3',
+					name: 'meta',
+					dataType: 'json',
+					isPrimaryKey: false,
+					notNull: false,
+					unique: false,
+				},
+			],
+		},
+	]
+
+	const schemeStr = tableDataToSequelizeScheme(fallbackScheme)
+
+	test('falls back to STRING for unmapped postgres types', () => {
+		expect(schemeStr).toContain(`type: Sequelize.STRING`)
+	})
+
+	test('does not add autoIncrement for a non integer primary key', () => {
+		expect(schemeStr).toContain(`type: Sequelize.UUID,\n\t\t\tprimaryKey: true,\n\t\t\tallowNull: false`)
+		expect(schemeStr).not.toContain(`autoIncrement`)
+	})
+
+	test('still maps the json alias to JSON', () => {
+		expect(schemeStr).toContain(`type: Sequelize.JSON`)
 	})
 })

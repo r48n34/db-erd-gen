@@ -15,50 +15,18 @@ interface ImportJsonFormatProps {
     showsFormat: "Menu" | "NavLink"
 }
 
-function ImportJsonFormat({ showsFormat = "NavLink" }: ImportJsonFormatProps) {
+// The modal body owns its own state: Mantine stores the children element that
+// was passed to modals.open, so state captured by the parent would be frozen.
+function ImportJsonModalContent() {
 
     const [jsonValue, setJsonValue] = useState<string>(importString);
     const [isLoading, setIsLoading] = useState<boolean>(false);
     const importTableObj = useTableStore((state) => state.importTableObj);
 
-    const openImportJsonViewModal = () => modals.open({
-        title: "Import JSON Code",
-        size: "85%",
-        children: (
-            <>
-                <LoadingOverlay visible={isLoading} />
-
-                <Group justify="space-between">
-                    <ImportJsonFromatFile setLoading={setIsLoading} setCloseModal={() => modals.closeAll()} />
-
-                    <Button
-                        variant="light"
-                        leftSection={<IconFileImport size={16} />}
-                        onClick={() => {
-                            importStringToStore();
-                        }}
-                    >
-                        Import
-                    </Button>
-                </Group>
-
-                <Space h="lg" />
-
-                <JsonInput
-                    value={jsonValue}
-                    validationError="Invalid json"
-                    onChange={setJsonValue}
-                    autosize
-                    minRows={18}
-                />
-            </>
-        ),
-    });
-
     function importToStore(inputValue: string) {
-        
+
         setIsLoading(true);
-        
+
         try {
 
             const result = importJsonFormat(inputValue);
@@ -66,14 +34,14 @@ function ImportJsonFormat({ showsFormat = "NavLink" }: ImportJsonFormatProps) {
                 throw new Error("Invalid format")
             }
 
-            jsonImportScheme.parse(result);
-            importTableObj(result);
+            // Store the validated (and therefore normalised) payload
+            const parsedResult = jsonImportScheme.parse(result);
+            importTableObj(parsedResult);
 
             commonSuccessActions();
             modals.closeAll();
         }
         catch (error) {
-            console.log(error)
             failedDeleteMessage("Fail to import, please check you file format.");
         }
         finally{
@@ -83,8 +51,52 @@ function ImportJsonFormat({ showsFormat = "NavLink" }: ImportJsonFormatProps) {
     }
 
     function importStringToStore() {
-        !!jsonValue && importToStore(jsonValue);
+        if (!jsonValue) {
+            failedDeleteMessage("Fail to import, the JSON input is empty.");
+            return;
+        }
+
+        importToStore(jsonValue);
     }
+
+    return (
+        <>
+            <LoadingOverlay visible={isLoading} />
+
+            <Group justify="space-between">
+                <ImportJsonFromatFile setLoading={setIsLoading} setCloseModal={() => modals.closeAll()} />
+
+                <Button
+                    variant="light"
+                    leftSection={<IconFileImport size={16} />}
+                    onClick={() => {
+                        importStringToStore();
+                    }}
+                >
+                    Import
+                </Button>
+            </Group>
+
+            <Space h="lg" />
+
+            <JsonInput
+                value={jsonValue}
+                validationError="Invalid json"
+                onChange={setJsonValue}
+                autosize
+                minRows={18}
+            />
+        </>
+    )
+}
+
+function ImportJsonFormat({ showsFormat = "NavLink" }: ImportJsonFormatProps) {
+
+    const openImportJsonViewModal = () => modals.open({
+        title: "Import JSON Code",
+        size: "85%",
+        children: (<ImportJsonModalContent />),
+    });
 
     return (
         <>

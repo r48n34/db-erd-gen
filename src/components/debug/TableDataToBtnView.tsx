@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, type ReactElement } from 'react';
 
 import { ActionIcon, Group, Modal, NavLink, Tooltip, Menu } from "@mantine/core";
 import useTableStore from "../../store/zustandStore";
@@ -19,7 +19,7 @@ type GeneratedData = {
     downloadFileName: string
     schemeFunc: DBFunc
     codeLanguages: string
-    icon?: JSX.Element
+    icon?: ReactElement
 }
 
 interface TableDataToBtnViewProps {
@@ -47,8 +47,8 @@ function TableDataToBtnView({
                             variant="light"
                             onClick={() => {
                                 data.forEach(v => {
-                                    const str = v.schemeFunc(tableArray)
-                                    const textString = `data:text/json;chatset=utf-8,${encodeURIComponent(str)}`;
+                                    const str = v.schemeFunc(tableArray, v.types)
+                                    const textString = `data:text/plain;charset=utf-8,${encodeURIComponent(str)}`;
 
                                     toDownloadFile(textString, v.downloadFileName)
                                 })

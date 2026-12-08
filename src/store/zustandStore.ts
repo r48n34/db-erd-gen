@@ -3,7 +3,7 @@ import { create } from 'zustand'
 import { Table, TablePosition } from '../interface/inputData';
 import { grandData } from '../data/testInputData';
 import { devtools, persist } from 'zustand/middleware'
-import { failedDelete } from '../utilis/notificationUtilis';
+import { failedDelete, failedDeleteMessage } from '../utilis/notificationUtilis';
 
 interface DataState {
     tableArray: Table[]
@@ -12,8 +12,8 @@ interface DataState {
     forceUpdate: boolean
 
     addTableObj: (obj: Table) => void // Get all data from db
-    updateTableObj: (obj: Table) => void // Update specific table content by name
-    deleteOneTable: (tableName: string) => void // Delete single data from db
+    updateTableObj: (obj: Table) => boolean // Update specific table content by name, returns false when a referenced column would be dropped
+    deleteOneTable: (tableName: string) => boolean // Delete single data from db, returns false when the table is still referenced
     deleteAllRecord: () => void // Delete all data in db
 
     forceUpdateToggle: () => void // Force Update data
@@ -25,7 +25,7 @@ interface DataState {
 
 const useTableStore = create<DataState>()(
     devtools(
-        persist((set) => ({
+        persist((set, get) => ({
             tableArray: grandData,
             update: 0,
             forceUpdate: false,
@@ -57,50 +57,77 @@ const useTableStore = create<DataState>()(
                 }, 150);
             },
             updateTableObj: (obj: Table) => {
+                const currentTables = get().tableArray;
+
+                const targetTableObjIndex = currentTables.findIndex(v => v.name === obj.name);
+
+                if (targetTableObjIndex <= -1) {
+                    set((state) => ({
+                        tableArray: state.tableArray,
+                        update: state.update + 1
+                    }))
+                    return false;
+                }
+
+                const previousColumns = currentTables[targetTableObjIndex].columns;
+                const nextColumnNames = new Set(obj.columns.map(v => v.name));
+                const removedColumnNames = previousColumns
+                    .map(v => v.name)
+                    .filter(v => !nextColumnNames.has(v));
+
+                // Refuse the update when a column that is still referenced would disappear.
+                // A self reference only blocks the update when the referencing column itself
+                // survives, otherwise dropping both columns at once could never succeed.
+                const danglingReferences = currentTables
+                    .flatMap(table => table.columns
+                        .filter(col => col.foreignTo && col.foreignTo.name === obj.name && removedColumnNames.includes(col.foreignTo.column))
+                        .filter(col => table.name !== obj.name || nextColumnNames.has(col.name))
+                    );
+
+                if (danglingReferences.length >= 1) {
+                    failedDeleteMessage(`Column is still referenced by another table: ${danglingReferences.map(v => v.name).join(", ")}`);
+                    return false;
+                }
+
                 set((state) => {
-                    const targetTableObjIndex = state.tableArray.findIndex(v => v.name === obj.name);
-
-                    if (targetTableObjIndex <= -1) {
-                        return {
-                            tableArray: state.tableArray,
-                            update: state.update + 1
-                        }
-                    }
-
-                    let newTable = state.tableArray;
-                    newTable[targetTableObjIndex]["columns"] = obj["columns"];
+                    const newTableArray = state.tableArray.map((v, index) =>
+                        index === targetTableObjIndex
+                            ? { ...v, columns: obj.columns }
+                            : v
+                    )
 
                     return {
-                        tableArray: newTable,
+                        tableArray: newTableArray,
                         update: state.update + 1
                     }
                 })
 
-                
+                return true;
             },
             deleteOneTable: (tableName: string) => {
+                const currentTables = get().tableArray;
+
+                // A table referencing itself does not block its own deletion
+                const isBeingReferences = currentTables
+                    .filter(v => v.name !== tableName)
+                    .flatMap(v => v.columns)
+                    .filter(v => v.foreignTo && v.foreignTo.name === tableName);
+
+                // In References By Other Table Currently, not allow to delete
+                if (isBeingReferences.length >= 1) {
+                    failedDelete(isBeingReferences.map(v => v.name));
+
+                    return false;
+                }
+
                 set((state) => {
-                    const newTableArr = state.tableArray.filter(v => v.name !== tableName);
-
-                    const isBeingReferences = state.tableArray.map(v => v.columns)
-                        .flat()
-                        .filter(v => v.foreignTo && v.foreignTo.name === tableName);
-
-                    // In References By Other Table Currently, not allow to delete
-                    if (isBeingReferences.length >= 1) {
-                        failedDelete(isBeingReferences.map(v => v.name));
-
-                        return {
-                            tableArray: state.tableArray,
-                            update: state.update + 1
-                        }
-                    }
-
                     return {
-                        tableArray: newTableArr,
+                        tableArray: state.tableArray.filter(v => v.name !== tableName),
                         update: state.update + 1
                     }
                 })
+
+                return true;
             },
             updateTablePositions: (tableName: string, position: TablePosition) => {
                 set((state) => {
@@ -114,13 +141,14 @@ const useTableStore = create<DataState>()(
                         }
                     }
 
-                    // console.log(targetTableObjIndex);
-
-                    let newTable = state.tableArray;
-                    newTable[targetTableObjIndex].position = position
+                    const newTableArray = state.tableArray.map((v, index) =>
+                        index === targetTableObjIndex
+                            ? { ...v, position: position }
+                            : v
+                    )
 
                     return {
-                        tableArray: newTable,
+                        tableArray: newTableArray,
                         update: state.update + 1
                     }
                 })

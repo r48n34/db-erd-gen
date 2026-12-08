@@ -17,7 +17,10 @@ function DisplayTableComp() {
                 <LeftTopBar />
                 <Space h="sm" />
 
-                <Accordion multiple variant="filled">
+                {/* Each panel holds a TableForm (a useForm instance plus a drag and drop
+                    context). Mounting every panel for a large schema is the most expensive
+                    part of this list, so panels are rendered only once expanded. */}
+                <Accordion multiple variant="filled" keepMounted={false}>
 
                     {tableArray.map(v => (
                         <Accordion.Item value={v.name} key={"tables" + v.name}>

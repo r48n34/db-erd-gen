@@ -25,3 +25,7 @@ dist-ssr
 
 coverage
 package-lock.json
+
+# Local tooling scratch space
+.yarn-cache
+scripts-tmp

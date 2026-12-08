@@ -21,10 +21,12 @@ function DeleteTableBtn({ tableName }: DeleteTableBtnProps){
           </Text>
         ),
         labels: { confirm: 'Confirm', cancel: 'Cancel' },
-        onCancel: () => console.log('Cancel'),
+        onCancel: () => {},
         onConfirm: () => {
-            deleteOneTableStore(tableName);
-            commonSuccessActions();
+            // The store refuses the deletion when the table is still referenced
+            if (deleteOneTableStore(tableName)) {
+                commonSuccessActions();
+            }
         },
     });
 

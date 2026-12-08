@@ -8,24 +8,18 @@ import LeftNavBar from '../components/leftBar/components/LeftNavBar';
 
 import { useHotkeys } from '@mantine/hooks';
 import { LoadingOverlay, useMantineColorScheme } from '@mantine/core';
-import { useEffect, useState } from 'react';
 
 function MainPage() {
 
     const forceUpdate = useTableStore((state) => state.forceUpdate);
     const tableArray = useTableStore((state) => state.tableArray);
     const updateTablePositions = useTableStore((state) => state.updateTablePositions);
-    const update = useTableStore((state) => state.update);
 
     const { toggleColorScheme } = useMantineColorScheme();
 
     useHotkeys([
         ['mod+J', () => toggleColorScheme()],
     ]);
-
-    useEffect(() => {
-        console.log("Updated tableArray");
-    }, [update, tableArray]);
 
     return (
         <>
@@ -42,14 +36,16 @@ function MainPage() {
                     <LeftNavBar />
                 </div>
 
-                {!forceUpdate && (
-                    <div style={{ width: '80%', height: "93vh" }}>
-                        <ERTableComp
-                            tableArray={tableArray}
-                            updateTablePositions={updateTablePositions}
-                        />
-                    </div>
-                )}
+                {/* The graph stays mounted while a table is being written back.
+                    Unmounting it (the previous behaviour) rebuilt every node and reset the
+                    viewport on each edit, which is far more expensive than the overlay that
+                    already blocks interaction. */}
+                <div style={{ width: '80%', height: "93vh" }}>
+                    <ERTableComp
+                        tableArray={tableArray}
+                        updateTablePositions={updateTablePositions}
+                    />
+                </div>
 
             </Split>
         </>

@@ -25,11 +25,20 @@ export default defineConfig(({ command }) => {
                 react(),
                 Sitemap(),
             ],
-            esbuild: {
-                drop: ["console", "debugger"],
-            },
             build: {
                 sourcemap: false,
+                // Vite 8 uses Rolldown + Oxc: `esbuild.drop` is no longer honoured.
+                // Dropping console/debugger calls is now done by the Oxc minifier.
+                rolldownOptions: {
+                    output: {
+                        minify: {
+                            compress: {
+                                dropConsole: true,
+                                dropDebugger: true,
+                            },
+                        },
+                    },
+                },
             },
             server: {
                 port: 5174,

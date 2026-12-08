@@ -38,6 +38,9 @@ https://db-erd-gen.vercel.app/
 ## 🗺️ Roadmap
 - ✅ With Zod type checking
 - ✅ Update Maininte to v7
+- ✅ Update Mantine to v9
+- ✅ Upgrade to React 19 + react-router-dom v7
+- ✅ Upgrade to Vite 8
 - ✅ Drizzle ORM Support
 - ⬜️ i18n adapts
 - ⬜️ Allow to dup table
@@ -59,7 +62,37 @@ https://db-erd-gen.vercel.app/
 - ✅ Support sqlite types output    
 - ⬜️ More features  
 - ✅ Update UI  
-- ⬜️ Testing vitest  
+- ✅ Testing vitest  
+
+## 🧪 Testing
+
+The project uses [Vitest](https://vitest.dev/) for unit and component tests.
+
+```bash
+# Run the test suite in watch mode
+yarn test
+
+# Run the test suite once (CI friendly)
+yarn test:run
+
+# Run the test suite with a v8 coverage report (text + html)
+yarn coverage
+
+# Type check the application sources / the sources plus the tests
+yarn typecheck
+yarn typecheck:tests
+```
+
+* `vitest.config.ts` keeps the test runner separate from `vite.config.ts`, so the
+  dev-only plugins (code inspector, sitemap) are not started during tests.
+* `test/setup.ts` installs the small browser shims the stores and components need
+  (`localStorage` / `sessionStorage`, `window`, `matchMedia`, `ResizeObserver`).
+* Pure logic (scheme generators, stores, utils, zod schemas, i18n) is covered by
+  node environment tests under `test/utils`, `test/store`, `test/interface`,
+  `test/data` and `test/i18n.test.ts`.
+* React components are smoke tested with `@testing-library/react` in the jsdom
+  environment under `test/components` (opt in per file with a
+  `// @vitest-environment jsdom` docblock).
 
 ## 🏠 Self hosting (Nodejs base)
 1. Clone the project to your environment.

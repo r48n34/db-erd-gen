@@ -1,9 +1,10 @@
 import { IconSun, IconMoonStars } from '@tabler/icons-react';
-import { Tooltip, ActionIcon, useMantineColorScheme } from '@mantine/core';
+import { Tooltip, ActionIcon, useComputedColorScheme, useMantineColorScheme } from '@mantine/core';
     
 function ThemeToggleBtn(){
-    const { colorScheme, toggleColorScheme } = useMantineColorScheme();
-    const dark = colorScheme === 'dark';
+    const { toggleColorScheme } = useMantineColorScheme();
+    // colorScheme can be 'auto', so the resolved value has to be used
+    const dark = useComputedColorScheme('light', { getInitialValueInEffect: true }) === 'dark';
   
     return (
         <Tooltip label="Toggle theme">

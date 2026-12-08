@@ -376,7 +376,7 @@ function GenerateMenu() {
                                         schemeFunc: tableDataToSequelizeScheme,
                                         types: "postgresql",
                                         downloadFileName: `${new Date().getTime()}_schema_pg.js`,
-                                        codeLanguages: 'javascript',
+                                        codeLanguages: 'js',
                                         icon: <IconDatabase size={18} />
                                     },
                                     {
@@ -384,7 +384,7 @@ function GenerateMenu() {
                                         schemeFunc: tableDataToSequelizeScheme,
                                         types: "mySQL",
                                         downloadFileName: `${new Date().getTime()}_schema_mysql.js`,
-                                        codeLanguages: 'javascript',
+                                        codeLanguages: 'js',
                                         icon: <IconDatabase size={18} />
                                     },
                                     {
@@ -392,7 +392,7 @@ function GenerateMenu() {
                                         schemeFunc: tableDataToSequelizeScheme,
                                         types: "sqlite",
                                         downloadFileName: `${new Date().getTime()}_schema_sqlite.js`,
-                                        codeLanguages: 'javascript',
+                                        codeLanguages: 'js',
                                         icon: <IconDatabase size={18} />
                                     },
                                 ]}

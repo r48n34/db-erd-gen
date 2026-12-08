@@ -1,19 +1,19 @@
-import { postgresTypeArray } from "../../data/database/postgresType";
 import { Table } from "../../interface/inputData";
+import { getPostgresType, sortTablesByDependency } from "./typeLookup";
 
 export function tableDataToSQLiteScheme(tables: Table[]){
     let schemeArray:string[] = [];
 
-    for(let table of tables){
+    for(let table of sortTablesByDependency(tables)){
         let tableStr:string[] = []
         let uniqueKeys: string[] = []; 
 
         for(let col of table.columns){
 
-            const targetTypeInd = postgresTypeArray.findIndex( v => v.value === col.dataType );
-            const currentType = postgresTypeArray[targetTypeInd] 
+            const currentType = getPostgresType(col.dataType)
 
-            const sqliteType = currentType.sqLiteKey.key
+            // Types without a SQLite equivalent (box, inet, json, ...) fall back to TEXT
+            const sqliteType = currentType.sqLiteKey.key ?? "TEXT"
 
             const isPrimary = col.isPrimaryKey ? " PRIMARY KEY" : "";
             const isNotNull = col.notNull ? " NOT NULL" : "";

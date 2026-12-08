@@ -20,7 +20,7 @@ function GeneralSetting() {
                 <Switch
                     size="sm"
                     onLabel="ON" offLabel="OFF"
-                    checked={generalSettings.defaultToNotNull}
+                    checked={generalSettings.defaultToNotNull ?? false}
                     onChange={(event) => adjustSingleSettingFunc("defaultToNotNull", event.currentTarget.checked)}
                 />
 

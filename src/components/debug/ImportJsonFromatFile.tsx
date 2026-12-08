@@ -33,9 +33,11 @@ function ImportJsonFromatFile({ setLoading, setCloseModal }: ImportJsonFromatFil
                 throw new Error("Invalid format")
             }
 
-            jsonImportScheme.parse(result);
-    
-            importTableObj(result);
+            // Store the validated (and therefore normalised) payload, exactly like
+            // the paste-JSON flow does; passing the raw array kept unknown keys
+            const parsedResult = jsonImportScheme.parse(result);
+
+            importTableObj(parsedResult);
             commonSuccessActions();
             !!setCloseModal && setCloseModal(false);
         }

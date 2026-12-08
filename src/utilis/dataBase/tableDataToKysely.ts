@@ -1,26 +1,25 @@
-import { postgresTypeArray } from "../../data/database/postgresType";
 import { Table } from "../../interface/inputData";
+import { getPostgresType, sortTablesByDependency } from "./typeLookup";
 import { tab } from "../generateTab";
 
 export function tableDataToKyselyScheme(tables: Table[], dbTypes: "postgresql" | "mySQL" | "sqlite" | "" = "postgresql"){
 
     let schemeArray:string[] = [];
 
-    for(let table of tables){
+    for(let table of sortTablesByDependency(tables)){
         let tableStr: string[] = []
 
         for(let col of table.columns){
 
-            const targetTypeInd = postgresTypeArray.findIndex( v => v.value === col.dataType );
-            const currentType = postgresTypeArray[targetTypeInd]
+            const currentType = getPostgresType(col.dataType)
 
             const dataType = dbTypes === "postgresql"
                 ? currentType.value
                 : dbTypes === "sqlite"
-                ? currentType.sqLiteKey.key
+                ? currentType.sqLiteKey.key ?? "TEXT"
                 : dbTypes === "mySQL"
-                ? currentType.mySQLKey.key
-                : ""
+                ? currentType.mySQLKey.key ?? "TEXT"
+                : currentType.value
 
             // console.log(currentType);
 
@@ -29,7 +28,8 @@ export function tableDataToKyselyScheme(tables: Table[], dbTypes: "postgresql" |
 
             const defFuncLength = funcString.length
 
-            if(col.name === "id" && col.isPrimaryKey){
+            // any primary key is marked as such, not only the one named `id`
+            if(col.isPrimaryKey){
                 funcString += `.primaryKey()`;
             }
 
@@ -55,8 +55,11 @@ export function tableDataToKyselyScheme(tables: Table[], dbTypes: "postgresql" |
         schemeArray.push(finalTableStr);
     }
 
-    const reverseArr = [...tables]
-        .map( v => tab(1) + `await db.schema.dropTable('${v.name}').execute();`).reverse();
+    // Drop in reverse creation order, otherwise a table is removed while another
+    // table still holds a foreign key pointing at it
+    const reverseArr = [...sortTablesByDependency(tables)]
+        .reverse()
+        .map( v => tab(1) + `await db.schema.dropTable('${v.name}').execute();`);
 
     return `import { Kysely } from 'kysely'; \n \n`
         + `export async function up(db: Kysely<any>): Promise<void> { \n `
@@ -84,10 +87,10 @@ export function tableDataToKyselyTypescriptScheme(
 
         for(let col of table.columns){
 
-            const targetTypeInd = postgresTypeArray.findIndex( v => v.value === col.dataType );
-            let currentType = postgresTypeArray[targetTypeInd].tsTypes + (col.notNull || col.isPrimaryKey ? "" : " | null")
+            const currentTypeEntry = getPostgresType(col.dataType)
+            let currentType = currentTypeEntry.tsTypes + (col.notNull || col.isPrimaryKey ? "" : " | null")
 
-            if(postgresTypeArray[targetTypeInd].value === "serial"){
+            if(currentTypeEntry.value === "serial"){
                 currentType = "Generated<number>"
             }
 

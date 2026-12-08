@@ -14,7 +14,7 @@ function ColumnTypeList(){
             onClose={() => setOpened(false)}
             title="Postgres Type List"
         >
-            <Tabs>
+            <Tabs defaultValue={postgresTypeGroup[0]}>
                 <Tabs.List>
                     { postgresTypeGroup.map( v => (
                         <Tabs.Tab key={v} value={v} leftSection={<IconSettings size={14} />}>
@@ -27,7 +27,7 @@ function ColumnTypeList(){
                     <Tabs.Panel value={v} pt="xs" key={v}>
                         { postgresTypeArray
                             .filter( k => k.group === v )
-                            .map( k => <Text key={k.value}>- {k.value}</Text> )
+                            .map( k => <Text key={k.value}>- {k.label}</Text> )
                         }
                     </Tabs.Panel>
                 ))}

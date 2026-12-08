@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Column, Table } from "../../../interface/inputData";
 
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
@@ -95,8 +95,15 @@ function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFo
 
     const generalSettings = useSettingStoreStore((state) => state.settings);
 
+    // initDataGenerator mints a uuid for every column without an id, so calling
+    // it on each render allocated and threw away a full column list per render.
+    const formInitialValues = useMemo(
+        () => initDataGenerator(mode, editData),
+        [mode, editData]
+    );
+
     const form = useForm({
-        initialValues: initDataGenerator(mode, editData),
+        initialValues: formInitialValues,
         validate: {
             tableName: (v) => (v.length <= 1 ? "Table name should be larger than one" : null),
             columns: {
@@ -106,10 +113,10 @@ function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFo
     });
 
     useEffect(() => {
-        form.setValues(
-            initDataGenerator(mode, editData)
-        )
-    }, [editData])
+        // Keep the reset snapshot in sync, otherwise reset() restores mount-time values
+        form.setInitialValues(formInitialValues);
+        form.setValues(formInitialValues);
+    }, [formInitialValues])
 
     const tablesField = form.values.columns.map((v, index) => (
         <Draggable key={"col_" + v.id} index={index} draggableId={"col_" + v.id}>
@@ -211,7 +218,7 @@ function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFo
                                         disabled={!form.values.columns[index].foreignTo!.name}
                                         data={
                                             form.values.columns[index].foreignTo!.name
-                                                ? allTableData.filter(v => v.name === form.values.columns[index].foreignTo!.name)[0].columns.map(v => v.name)
+                                                ? (allTableData.find(v => v.name === form.values.columns[index].foreignTo!.name)?.columns ?? []).map(v => v.name)
                                                 : []
                                         }
                                         {...form.getInputProps(`columns.${index}.foreignTo.column`)}
@@ -229,6 +236,8 @@ function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFo
 
     function handleSubmit(values: FormObject) {
 
+        const normalizeName = (raw: string) => raw.trim().toLowerCase().split(" ").join("_");
+
         try {
 
             // Empty table name
@@ -243,18 +252,21 @@ function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFo
                 return
             }
 
-            // Duplicated column name
-            if (Array.from(new Set(values.columns.map(v => v.name))).length !== values.columns.length) {
+            // Duplicated column name (compared after normalisation, which is what gets stored)
+            const normalizedColumnNames = values.columns.map(v => normalizeName(v.name));
+            if (Array.from(new Set(normalizedColumnNames)).length !== values.columns.length) {
                 failedDeleteMessage("Duplicated column name")
                 return
             }
 
+            const normalizedTableName = normalizeName(values.tableName);
+
             const storeObj = {
-                name: values.tableName.trim().toLowerCase().split(" ").join("_"),
+                name: normalizedTableName,
                 columns: values.columns.map(v => {
                     let baseObj = {
                         id: v.id,
-                        name: v.name.trim().toLowerCase().split(" ").join("_"),
+                        name: normalizeName(v.name),
                         dataType: v.dataType,
                         unique: v.unique,
                         isPrimaryKey: v.isPrimaryKey
@@ -276,8 +288,8 @@ function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFo
             // Create table
             if (mode === "create") {
 
-                // Table name already exist
-                if (allTableData.map(v => v.name).indexOf(values.tableName) >= 0) {
+                // Table name already exist (compared after normalisation, which is what gets stored)
+                if (allTableData.some(v => v.name === normalizedTableName)) {
                     failedDeleteMessage("Table name already exist")
                     return
                 }
@@ -285,7 +297,11 @@ function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFo
                 addTableObjStore(storeObj);
             }
             else if (mode === "edit") { // Edit table
-                updateTableObj(storeObj);
+                // The store refuses the update when a still referenced column would be
+                // dropped; in that case the modal stays open and no success is reported
+                if (!updateTableObj(storeObj)) {
+                    return
+                }
                 forceUpdateToggle();
             }
 
