@@ -37,7 +37,7 @@ describe('MainPage', () => {
         renderWithProviders(<MainPage />)
 
         expect(document.querySelector('.react-flow')).toBeTruthy()
-        expect(screen.getByText('Table List')).toBeTruthy()
+        expect(screen.getByText('Tables')).toBeTruthy()
         expect(screen.getByText(/Table count:/).textContent).toContain(String(tables().length))
     })
 

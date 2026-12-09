@@ -1,20 +1,16 @@
-import { Box, Group, Loader, Text } from "@mantine/core"
+import { Box, Image, Loader, Stack, Text } from "@mantine/core"
 
 function LoadingPage() {
     return (
-        <>
-            <Box style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "100vh" }}>
-                <Box>
-                <Group justify="center">
-                    <Loader color="indigo" type="dots" />
-                </Group>
-                
-                <Text ta="center" mt={18} c="dimmed" fz={14} fw={400}>
+        <Box style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "100vh" }}>
+            <Stack align="center" gap="sm">
+                <Image src="/logo.ico" h={40} w={40} radius="md" alt="DB graphers" />
+                <Loader color="blue" type="dots" />
+                <Text c="dimmed" size="sm">
                     Loading...
                 </Text>
-                </Box>
-            </Box>
-        </>
+            </Stack>
+        </Box>
     )
 }
 

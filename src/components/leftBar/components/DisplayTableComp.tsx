@@ -1,4 +1,9 @@
-import { Accordion, Group, Text, Box, Badge, ScrollArea, Space, Code, Tooltip } from '@mantine/core';
+import { useMemo, useState } from 'react';
+import {
+    Accordion, Group, Text, Box, Badge, ScrollArea, Tooltip, Stack, TextInput,
+    CloseButton, ThemeIcon, Button
+} from '@mantine/core';
+import { IconDatabaseOff, IconLink, IconSearch } from '@tabler/icons-react';
 
 import DeleteTableBtn from './DeleteTableBtn';
 import TableForm from './TableForm';
@@ -9,85 +14,147 @@ import TableDataCRUD from '../../debug/TableDataCRUD';
 function DisplayTableComp() {
 
     const tableArray = useTableStore((state) => state.tableArray);
+    const [query, setQuery] = useState<string>('');
+
+    const visibleTables = useMemo(() => {
+        const normalized = query.trim().toLowerCase();
+        if (!normalized) {
+            return tableArray;
+        }
+        return tableArray.filter(v => v.name.toLowerCase().includes(normalized));
+    }, [tableArray, query]);
 
     return (
-        <>
-            <ScrollArea style={{ height: "88vh" }} mt={50}>
+        <Box style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+            <LeftTopBar />
 
-                <LeftTopBar />
-                <Space h="sm" />
+            <Box px="sm" pb="xs">
+                <TextInput
+                    size="xs"
+                    placeholder="Filter tables"
+                    aria-label="Filter tables"
+                    leftSection={<IconSearch size={14} />}
+                    rightSection={
+                        query
+                            ? <CloseButton size="xs" aria-label="Clear table filter" onClick={() => setQuery('')} />
+                            : null
+                    }
+                    value={query}
+                    onChange={(event) => setQuery(event.currentTarget.value)}
+                />
+            </Box>
+
+            <ScrollArea style={{ flex: 1 }} px="sm" pb="sm">
+                {tableArray.length === 0 && (
+                    <Stack align="center" gap="xs" py="xl">
+                        <ThemeIcon variant="light" color="gray" size={40} radius="md">
+                            <IconDatabaseOff size={22} />
+                        </ThemeIcon>
+                        <Text size="sm" fw={500}>
+                            No tables yet
+                        </Text>
+                        <Text size="xs" c="dimmed" ta="center">
+                            Create your first table to start designing the schema.
+                        </Text>
+                        <TableForm mode="create" allTableData={tableArray} triggerLabel="Create table" />
+                    </Stack>
+                )}
+
+                {tableArray.length > 0 && visibleTables.length === 0 && (
+                    <Stack align="center" gap="xs" py="xl">
+                        <Text size="sm" c="dimmed" ta="center">
+                            No tables match "{query}"
+                        </Text>
+                        <Button variant="subtle" size="xs" onClick={() => setQuery('')}>
+                            Clear filter
+                        </Button>
+                    </Stack>
+                )}
 
                 {/* Each panel holds a TableForm (a useForm instance plus a drag and drop
                     context). Mounting every panel for a large schema is the most expensive
                     part of this list, so panels are rendered only once expanded. */}
-                <Accordion multiple variant="filled" keepMounted={false}>
+                {visibleTables.length > 0 && (
+                    <Accordion multiple variant="separated" radius="md" keepMounted={false}>
 
-                    {tableArray.map(v => (
-                        <Accordion.Item value={v.name} key={"tables" + v.name}>
-                            <Accordion.Control>
-                                <Text fz={18} ta="left">
-                                    {v.name}
-                                </Text>
-                            </Accordion.Control>
-
-                            <Accordion.Panel>
-
-                                <Text fz={16} ta="center">
-                                    <Code>
-                                        {v.name}
-                                    </Code>
-                                </Text>
-
-                                {v.columns.map(k => (
-                                    <Box key={"tables_cols_" + k.name} mt={4}>
-                                        <Group justify="space-between">
-                                            <Text fz={14}>
-                                                {k.name}{" "}
-                                                {k.notNull && (
-                                                    <Tooltip label="Not Null">
-                                                    <Badge radius="sm" color="red" size="xs" variant="light">
-                                                        (Not Null)
-                                                    </Badge>
-                                                    </Tooltip>
-                                                )}
-                                                {k.unique && (
-                                                    <Tooltip label="Unique">
-                                                        <Badge radius="sm" color="red" size="xs" variant="light">
-                                                            (U)
-                                                        </Badge>
-                                                    </Tooltip>
-                                                )}
-                                            </Text>
-                                            <Text fz={14}>
-                                                {k.dataType}
-                                            </Text>
-                                        </Group>
-                                        {k.foreignTo && (
-                                            <Group ml={6}>
-                                                <Badge radius="sm" size="xs" variant="light" mt={4}>
-                                                    (FK) {k.foreignTo.name} {"->"} {k.foreignTo.column}
-                                                </Badge>
-                                            </Group>
-                                        )}
-                                    </Box>
-                                ))}
-
-                                <Group justify="space-between" mb={4} mt={16}>
-                                    <DeleteTableBtn tableName={v.name} />
-
-                                    <Group>
-                                        <TableDataCRUD dataTable={v} />
-                                        <TableForm mode={'edit'} allTableData={tableArray} editData={v} />
+                        {visibleTables.map(v => (
+                            <Accordion.Item value={v.name} key={"tables" + v.name}>
+                                <Accordion.Control>
+                                    <Group gap={8} wrap="nowrap">
+                                        <Text size="sm" fw={500} truncate>
+                                            {v.name}
+                                        </Text>
+                                        <Badge color="gray" variant="light" radius="sm" size="xs">
+                                            {v.columns.length}
+                                        </Badge>
                                     </Group>
-                                </Group>
+                                </Accordion.Control>
 
-                            </Accordion.Panel>
-                        </Accordion.Item>
-                    ))}
+                                <Accordion.Panel>
 
-                </Accordion>
+                                    <Stack gap={6}>
+                                        {v.columns.map(k => (
+                                            <Box key={"tables_cols_" + k.name}>
+                                                <Group justify="space-between" wrap="nowrap" gap="xs">
+                                                    <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
+                                                        <Text size="xs" fw={700} w={20} c={k.isPrimaryKey ? "yellow" : k.foreignTo ? "blue" : undefined}>
+                                                            {k.isPrimaryKey ? "PK" : k.foreignTo ? "FK" : ""}
+                                                        </Text>
+                                                        <Text size="xs" ff="monospace" truncate>
+                                                            {k.name}
+                                                        </Text>
+                                                    </Group>
+
+                                                    <Group gap={6} wrap="nowrap">
+                                                        {k.notNull && (
+                                                            <Tooltip label="Not Null">
+                                                                <Badge radius="sm" color="gray" size="xs" variant="outline">
+                                                                    NN
+                                                                </Badge>
+                                                            </Tooltip>
+                                                        )}
+                                                        {k.unique && (
+                                                            <Tooltip label="Unique">
+                                                                <Badge radius="sm" color="gray" size="xs" variant="outline">
+                                                                    UQ
+                                                                </Badge>
+                                                            </Tooltip>
+                                                        )}
+                                                        <Text size="xs" c="dimmed" ff="monospace">
+                                                            {k.dataType}
+                                                        </Text>
+                                                    </Group>
+                                                </Group>
+
+                                                {k.foreignTo && (
+                                                    <Badge
+                                                        radius="sm" size="xs" variant="light" mt={4} ml={26}
+                                                        leftSection={<IconLink size={10} />}
+                                                    >
+                                                        FK {k.foreignTo.name} {"→"} {k.foreignTo.column}
+                                                    </Badge>
+                                                )}
+                                            </Box>
+                                        ))}
+                                    </Stack>
+
+                                    <Group justify="space-between" mt="md">
+                                        <DeleteTableBtn tableName={v.name} />
+
+                                        <Group gap="xs">
+                                            <TableDataCRUD dataTable={v} />
+                                            <TableForm mode={'edit'} allTableData={tableArray} editData={v} />
+                                        </Group>
+                                    </Group>
+
+                                </Accordion.Panel>
+                            </Accordion.Item>
+                        ))}
+
+                    </Accordion>
+                )}
             </ScrollArea>
-        </>
+        </Box>
     )
 }
 

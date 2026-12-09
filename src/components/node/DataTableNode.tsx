@@ -1,9 +1,11 @@
 import { useMemo } from 'react';
 import { Handle, Position } from '@xyflow/react';
-import { Card, Text, Space, Badge, Grid, Box, Group, Tooltip } from '@mantine/core';
+import { Box, Group, Paper, Text, Tooltip } from '@mantine/core';
 import { Table } from '../../interface/inputData';
 import TableForm from '../leftBar/components/TableForm';
 import useTableStore from '../../store/zustandStore';
+import classes from '../../styles/DataTableNode.module.css';
+import { getHandleTop, getNodeHeight, NODE_HEADER_HEIGHT, NODE_ROW_HEIGHT, NODE_WIDTH } from './nodeLayout';
 
 type DataTableNodeProps = {
     data: Table
@@ -18,96 +20,90 @@ function DataTableNode({ data }: DataTableNodeProps) {
     // lets React skip the whole column subtree for a table that did not change.
     const columnRows = useMemo(() => data.columns.map((v, ind) => {
 
-        const nodeDistance = 54 + ind * 24;
-
         const leftNodeName = `${data.name}_${v.name}_left`
         const rightNodeName = `${data.name}_${v.name}_right`
 
+        const flags = [v.notNull ? "NN" : "", v.unique ? "UQ" : ""].filter(Boolean).join(" ");
+
         return (
-            <Box key={`${data.name}_${v.name}_rows`}>
-                <Grid >
-                    <Grid.Col span={2}>
-                        <Text fz={8}>
-                            {
-                                v.isPrimaryKey
-                                    ? "PK"
-                                    : !!v.foreignTo
-                                        ? "FK"
-                                        : ""
-                            }
-                        </Text>
-                    </Grid.Col>
+            <Box key={`${data.name}_${v.name}_rows`} className={classes.row} style={{ height: NODE_ROW_HEIGHT }}>
+                <Box className={classes.keyMarker}>
+                    {
+                        v.isPrimaryKey
+                            ? <Text span className={classes.pk}>PK</Text>
+                            : !!v.foreignTo
+                                ? <Text span className={classes.fk}>FK</Text>
+                                : null
+                    }
+                </Box>
 
-                    <Grid.Col span={6}>
-                        <Tooltip label={v.name}>
-                            <Text fz={12}>
-                                {v.name && v.name.length >= 20 ? v.name.slice(0, 20) + "..." : v.name}
-                            </Text>
-                        </Tooltip>
-                    </Grid.Col>
+                <Tooltip label={v.name}>
+                    <Text className={classes.columnName} truncate>
+                        {v.name && v.name.length >= 20 ? v.name.slice(0, 20) + "..." : v.name}
+                    </Text>
+                </Tooltip>
 
-                    <Grid.Col span={4}>
-                        <Tooltip label={v.dataType}>
-                            <Text fz={12}>
-                                {v.dataType}
-                            </Text>
-                        </Tooltip>
-                    </Grid.Col>
-                </Grid>
+                {flags && (
+                    <Text className={classes.flags}>
+                        {flags}
+                    </Text>
+                )}
+
+                <Tooltip label={v.dataType}>
+                    <Text className={classes.dataType} truncate>
+                        {v.dataType}
+                    </Text>
+                </Tooltip>
 
                 {/* Edges always start at the referenced column's right handle and end at
-                    the foreign key column's left handle, so each side keeps one fixed type */}
+                    the foreign key column's left handle, so each side keeps one fixed type.
+                    The card is the positioned ancestor, so `top` is measured from the card top. */}
                 <Handle
                     type="target"
                     position={Position.Left} id={leftNodeName}
-                    style={{ top: nodeDistance, width: "0px", minWidth: "0px" }}
+                    style={{ top: getHandleTop(ind), width: "0px", minWidth: "0px" }}
                 />
                 <Handle
                     type="source"
                     position={Position.Right} id={rightNodeName}
-                    style={{ top: nodeDistance, width: "0px", minWidth: "0px" }}
+                    style={{ top: getHandleTop(ind), width: "0px", minWidth: "0px" }}
                 />
             </Box>
         )
     }), [data.name, data.columns]);
 
     return (
-        <Card
-            shadow="sm"
-            radius="md"
-            style={{ height: `${47 + data.columns.length * 28}px`, padding: "10px", fontSize: "2px", width: "320px" }}
+        <Paper
+            className={`db-node-card ${classes.card}`}
+            style={{ width: NODE_WIDTH, height: getNodeHeight(data.columns.length) }}
         >
-            <div>
+            <Group
+                className={classes.header}
+                justify="space-between"
+                wrap="nowrap"
+                px="sm"
+                style={{ height: NODE_HEADER_HEIGHT }}
+            >
+                <Tooltip label={data.name}>
+                    <Text className={classes.tableName} fw={600} size="sm" truncate>
+                        {data.name}
+                    </Text>
+                </Tooltip>
 
-                <Card.Section>
-                    <Group justify="space-around" mt={12}>
-                        <Box>
-                        </Box>
+                <TableForm
+                    mode={'edit'}
+                    editData={data}
+                    allTableData={tableArray}
+                    variant="subtle"
+                    color="gray"
+                    size="sm"
+                />
+            </Group>
 
-                        <Badge
-                            size="lg"
-                            tt="none"
-                            radius={"md"}
-                            ml={32}
-                        >
-                            {data.name}
-                        </Badge>
-
-                        <TableForm
-                            mode={'edit'}
-                            editData={data}
-                            allTableData={tableArray}
-                            color={"white"}
-                        />
-                    </Group>
-                </Card.Section>
-
-                <Space h="xs" />
-
+            <Box>
                 {columnRows}
-
-            </div>
-        </Card>
+            </Box>
+        </Paper>
     );
 }
 

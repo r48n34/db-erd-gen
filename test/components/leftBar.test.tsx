@@ -97,21 +97,27 @@ describe('ReloadButton', () => {
 })
 
 describe('LeftTopBar', () => {
-    test('renders the table list badge and the create form trigger', () => {
+    test('renders the table list title, the count and the create form trigger', () => {
         renderWithProviders(<LeftTopBar />)
 
-        expect(screen.getByText('Table List')).toBeTruthy()
-        expect(screen.getByRole('button')).toBeTruthy()
+        expect(screen.getByText('Tables')).toBeTruthy()
+        expect(screen.getByText(String(tables().length))).toBeTruthy()
+        // a single trigger: the labelled "New table" button
+        expect(screen.getByRole('button', { name: /New table/ })).toBeTruthy()
     })
 })
 
 describe('DisplayTableComp', () => {
-    test('lists every table as an accordion item', () => {
+    test('lists every table as an accordion item with its column count', () => {
         renderWithProviders(<DisplayTableComp />)
 
         const controls = Array.from(document.querySelectorAll('.mantine-Accordion-control'))
 
-        expect(controls.map(v => v.textContent?.trim())).toEqual(['users', 'blog_content'])
+        expect(controls).toHaveLength(2)
+        expect(controls.map(v => v.textContent?.trim())).toEqual([
+            `users${tables()[0].columns.length}`,
+            `blog_content${tables()[1].columns.length}`,
+        ])
     })
 
     test('shows the column details of an expanded table', async () => {
@@ -125,10 +131,42 @@ describe('DisplayTableComp', () => {
         expect(await screen.findByText(/FK.*users.*id/)).toBeTruthy()
 
         // blog_content has no notNull column, but it does have a unique one and a foreign key
-        expect(screen.queryAllByText('(Not Null)')).toHaveLength(0)
-        expect(screen.getAllByText('(U)').length).toBeGreaterThan(0)
+        expect(screen.queryAllByText('NN')).toHaveLength(0)
+        expect(screen.getAllByText('UQ').length).toBeGreaterThan(0)
         expect(screen.getAllByText('serial').length).toBeGreaterThan(0)
         expect(screen.getByText('text')).toBeTruthy()
+    })
+
+    test('filters the list by table name', () => {
+        renderWithProviders(<DisplayTableComp />)
+
+        fireEvent.change(screen.getByLabelText('Filter tables'), { target: { value: 'blog' } })
+
+        const controls = Array.from(document.querySelectorAll('.mantine-Accordion-control'))
+        expect(controls).toHaveLength(1)
+        expect(controls[0].textContent).toContain('blog_content')
+    })
+
+    test('reports a filter that matches nothing and can be cleared', () => {
+        renderWithProviders(<DisplayTableComp />)
+
+        fireEvent.change(screen.getByLabelText('Filter tables'), { target: { value: 'nope' } })
+
+        expect(document.querySelectorAll('.mantine-Accordion-control')).toHaveLength(0)
+        expect(screen.getByText('No tables match "nope"')).toBeTruthy()
+
+        fireEvent.click(screen.getByRole('button', { name: 'Clear filter' }))
+
+        expect(document.querySelectorAll('.mantine-Accordion-control')).toHaveLength(2)
+    })
+
+    test('shows an empty state with a create trigger when there is no table', () => {
+        useTableStore.setState({ tableArray: [], update: 0, forceUpdate: false })
+
+        renderWithProviders(<DisplayTableComp />)
+
+        expect(screen.getByText('No tables yet')).toBeTruthy()
+        expect(screen.getByRole('button', { name: /Create table/ })).toBeTruthy()
     })
 })
 

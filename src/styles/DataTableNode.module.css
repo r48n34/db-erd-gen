@@ -1,0 +1,71 @@
+.card {
+    position: relative;
+    background-color: var(--app-node-bg);
+    border: 1px solid var(--app-node-border);
+    border-radius: var(--mantine-radius-md);
+    box-shadow: var(--mantine-shadow-sm);
+}
+
+.header {
+    background-color: var(--app-node-header-bg);
+    border-bottom: 1px solid var(--app-node-border);
+    border-top-left-radius: calc(var(--mantine-radius-md) - 1px);
+    border-top-right-radius: calc(var(--mantine-radius-md) - 1px);
+}
+
+.tableName {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: var(--mantine-font-family-monospace);
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+}
+
+.row:hover {
+    background-color: var(--app-node-header-bg);
+}
+
+.keyMarker {
+    flex: 0 0 24px;
+    width: 24px;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.02em;
+}
+
+.pk {
+    color: light-dark(var(--mantine-color-yellow-7), var(--mantine-color-yellow-4));
+}
+
+.fk {
+    color: light-dark(var(--mantine-color-blue-7), var(--mantine-color-blue-4));
+}
+
+.columnName {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: var(--mantine-font-family-monospace);
+    font-size: 12px;
+}
+
+.flags {
+    flex: 0 0 auto;
+    font-family: var(--mantine-font-family-monospace);
+    font-size: 9px;
+    color: var(--mantine-color-dimmed);
+    white-space: nowrap;
+}
+
+.dataType {
+    flex: 0 1 auto;
+    max-width: 96px;
+    font-size: 12px;
+    color: var(--mantine-color-dimmed);
+    text-align: right;
+}

@@ -1,4 +1,5 @@
 import { Menu, Button } from '@mantine/core';
+import { IconFile } from '@tabler/icons-react';
 import ExportJsonFormatView from '../debug/ExportJsonFormatView';
 import ImportJsonFormat from '../debug/ImportJsonFormat';
 import DeleteAllData from '../debug/DeleteAllData';
@@ -8,15 +9,15 @@ function FileMenu() {
         <Menu
             shadow="md" width={250}
             position="bottom-start"
-            trigger="hover"
+            trigger="click"
             loop={false}
             withinPortal={false}
             trapFocus={false}
             menuItemTabIndex={0}
         >
             <Menu.Target>
-                <Button variant="subtle" size="xs">
-                    File 
+                <Button variant="subtle" color="gray" size="sm" leftSection={<IconFile size={16} />}>
+                    File
                 </Button>
             </Menu.Target>
 

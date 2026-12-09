@@ -10,7 +10,7 @@ import {
     Edge,
 } from '@xyflow/react';
 import DataTableNode from './node/DataTableNode';
-import { Badge, Group } from '@mantine/core';
+import { Box, Divider, Group, Paper, Text } from '@mantine/core';
 
 import { inputDataToNodeAndEdges } from '../utilis/inputData/inputDataToNode';
 import { isSameNodeData } from '../utilis/inputData/nodeDataUtils';
@@ -72,7 +72,7 @@ function ERTableComp({ tableArray, updateTablePositions }: ERTableProps){
     const nodeTypes = useMemo(() => ({ textUpdater: DataTableNode }), []);
 
     return (
-        <div style={{ height: '100%', width: "100%", marginTop: "5vh" }}>
+        <Box style={{ height: '100%', width: "100%" }}>
         <ReactFlow 
             nodes={nodes}
             edges={edges}
@@ -88,17 +88,21 @@ function ERTableComp({ tableArray, updateTablePositions }: ERTableProps){
             {/* <MiniMap  pannable zoomable/> */}
 
             <Panel position="top-right">
-                <Group mt={8}>
-                    <Badge radius="sm" variant='light' color="green" tt="none">
-                        Table count: {nodes.length}
-                    </Badge>
-                    
-                    {!!updateTablePositions && <DownloadButton />}
-                    <ReloadButton />
-                </Group>
+                <Paper withBorder shadow="xs" radius="md" p={4} mt={8}>
+                    <Group gap={4} wrap="nowrap">
+                        <Text size="xs" c="dimmed" px={6} style={{ whiteSpace: "nowrap" }}>
+                            Table count: {nodes.length}
+                        </Text>
+
+                        <Divider orientation="vertical" />
+
+                        {!!updateTablePositions && <DownloadButton />}
+                        <ReloadButton />
+                    </Group>
+                </Paper>
             </Panel>
         </ReactFlow>
-        </div>
+        </Box>
     )
 }
     

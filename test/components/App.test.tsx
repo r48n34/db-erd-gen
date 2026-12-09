@@ -26,10 +26,11 @@ describe('App smoke test', () => {
     test('mounts the lazily loaded main page without hitting the error boundary', async () => {
         render(<App />)
 
-        // MainPage is imported through React.lazy, so the canvas appears asynchronously
+        // MainPage is imported through React.lazy, so the canvas appears asynchronously.
+        // The default 1s budget is too tight on a cold module cache, so the wait is explicit.
         await waitFor(() => {
             expect(document.querySelector('.react-flow')).toBeTruthy()
-        })
+        }, { timeout: 10000 })
 
         // the badge mirrors the number of tables rendered on the canvas
         const expectedCount = useTableStore.getState().tableArray.length

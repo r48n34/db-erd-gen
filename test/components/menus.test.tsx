@@ -162,6 +162,14 @@ describe('FileMenu and NavBar', () => {
         expect(screen.getByText('File')).toBeTruthy()
     })
 
+    test('FileMenu opens on click instead of hover', async () => {
+        renderWithProviders(<FileMenu />)
+
+        fireEvent.click(screen.getByText('File'))
+
+        expect(await screen.findByText('Export JSON')).toBeTruthy()
+    })
+
     test('NavBar renders both menus and the save button', () => {
         renderWithProviders(<NavBar />)
 

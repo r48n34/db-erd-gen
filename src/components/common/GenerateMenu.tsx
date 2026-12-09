@@ -3,6 +3,7 @@ import {
     IconBrandPrisma,
     IconBrandTypescript,
     IconCloudRain,
+    IconCode,
     IconDatabase,
     IconPlayCardK,
     IconWheel,
@@ -35,7 +36,7 @@ function GenerateMenu() {
                 menuItemTabIndex={0}
             >
                 <Menu.Target>
-                    <Button variant="subtle" size="xs">
+                    <Button variant="subtle" color="gray" size="sm" leftSection={<IconCode size={16} />}>
                         Generation
                     </Button>
                 </Menu.Target>

@@ -1,0 +1,60 @@
+.rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mantine-spacing-xs);
+}
+
+.row {
+    display: grid;
+    /* handle + delete | name | type | constraints | FK table | FK column */
+    grid-template-columns:
+        64px minmax(140px, 1.4fr) minmax(140px, 1.4fr) minmax(320px, 2.6fr)
+        minmax(130px, 1fr) minmax(130px, 1fr);
+    gap: var(--mantine-spacing-sm);
+    align-items: end;
+    padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+    border: 1px solid var(--mantine-color-default-border);
+    border-radius: var(--mantine-radius-md);
+    background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-7));
+}
+
+.rowDragging {
+    background-color: light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
+    box-shadow: var(--mantine-shadow-md);
+}
+
+.controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 36px;
+}
+
+.grip {
+    display: flex;
+    align-items: center;
+    color: var(--mantine-color-dimmed);
+    cursor: grab;
+}
+
+.grip:active {
+    cursor: grabbing;
+}
+
+.flags {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--mantine-spacing-sm);
+    height: 36px;
+}
+
+.footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin-top: var(--mantine-spacing-md);
+    padding: var(--mantine-spacing-sm) 0;
+    background-color: var(--mantine-color-body);
+    border-top: 1px solid var(--mantine-color-default-border);
+}

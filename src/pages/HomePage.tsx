@@ -1,58 +1,84 @@
-import { Box, Button, Card, Container, Group, Text } from "@mantine/core";
+import { Box, Button, Container, Group, Image, Paper, Stack, Text, Title } from "@mantine/core";
 import ERTableComp from "../components/ERTableComp";
 
 import { dummySchemeHome } from "./dummyDataTest";
 import Footer from "../components/home/Footer";
-import { IconArrowRight, IconDatabase } from '@tabler/icons-react';;
+import { IconArrowRight, IconBrandGithub } from '@tabler/icons-react';
 import { useNavigate } from "react-router-dom";
 import { FeaturesTitle } from "../components/home/FeaturesTitle";
+import classes from "../styles/HomePage.module.css";
 
-function HomePage(){
-    
+function HomePage() {
+
     const navigate = useNavigate();
 
     return (
         <>
-        {/* <HomeNavBar /> */}
-        <Container fluid>
+            <Container size="lg" pt={72} pb={48}>
+                <Stack align="center" gap={0}>
+                    <Image src="/logo.ico" h={48} w={48} radius="md" alt="DB graphers" mb="md" />
 
-            <Text fz={48} fw={600} ta="center" mt={24}>
-                <IconDatabase size={52} /> <Text fz={72} span c="blue" inherit>DB</Text> graphers
-            </Text>
+                    <Title
+                        order={1}
+                        ta="center"
+                        fw={700}
+                        fz={{ base: 40, sm: 64 }}
+                        style={{ letterSpacing: "-0.02em", lineHeight: 1.1 }}
+                    >
+                        <Text span c="blue" inherit>DB</Text> graphers
+                    </Title>
 
-            <Text fz={18} fw={300} ta="center" c="dimmed" mt={-8}>
-                Open sources, free forever sql scheme design tools
-            </Text>
-
-            <Group justify="center" mt={18}>
-                <Button variant='light' onClick={() => navigate("/")} leftSection={<IconArrowRight size={16}/>} size={"md"}>
-                    Get started !
-                </Button>
-            </Group>
-
-            <Group justify="center" mt={24} >
-                <Card shadow="sm" padding="lg" radius="md" withBorder style={{ height: "70vh", width: "80%" }}>    
-                    <Text fz={24} fw={300} ta="center" c="dimmed">
-                        GUI base database entity relationship diagrams tool, create table and export scheme in a few clicks!
+                    <Text fz={18} c="dimmed" ta="center" mt="sm">
+                        Open sources, free forever sql scheme design tools
                     </Text>
-                    
-                    <Box style={{ height: "100%", width: "100%" }} mb={48}>
+
+                    <Group justify="center" mt="xl" gap="sm">
+                        <Button
+                            size="md"
+                            rightSection={<IconArrowRight size={16} />}
+                            onClick={() => navigate("/")}
+                        >
+                            Get started !
+                        </Button>
+
+                        <Button
+                            size="md"
+                            variant="default"
+                            leftSection={<IconBrandGithub size={16} />}
+                            component="a"
+                            href="https://github.com/r48n34/db-erd-gen"
+                            target="_blank"
+                            rel="noreferrer"
+                        >
+                            View on GitHub
+                        </Button>
+                    </Group>
+                </Stack>
+
+                {/* Read only preview framed like an app window */}
+                <Paper withBorder radius="lg" shadow="md" mt={56} style={{ overflow: "hidden" }}>
+                    <Group gap={8} px="md" py="xs" className={classes.windowBar}>
+                        <Box className={classes.dot} />
+                        <Box className={classes.dot} />
+                        <Box className={classes.dot} />
+                        <Text size="xs" c="dimmed" ml="xs">
+                            Live preview — drag the tables around
+                        </Text>
+                    </Group>
+
+                    <Box style={{ height: "min(70vh, 640px)" }}>
                         <ERTableComp tableArray={dummySchemeHome} />
                     </Box>
-                </Card>
-            </Group>
+                </Paper>
+            </Container>
 
-            
+            <Container size="lg">
+                <FeaturesTitle />
+            </Container>
 
-        </Container>
-
-        <Container size="lg" mt={48}>
-            <FeaturesTitle />
-        </Container>
-
-        <Footer />
+            <Footer />
         </>
     )
 }
-    
+
 export default HomePage

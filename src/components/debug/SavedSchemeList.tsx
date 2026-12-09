@@ -1,4 +1,4 @@
-import { ActionIcon, Grid, NavLink, Tooltip, Text, Box } from "@mantine/core";
+import { ActionIcon, NavLink, Tooltip, Text, Group, Paper, Stack } from "@mantine/core";
 import { modals } from '@mantine/modals';
 
 import { IconListDetails, IconCloudDownload, IconTrashOff, IconInfoCircle } from '@tabler/icons-react';;
@@ -44,16 +44,15 @@ function SavedSchemeList({ closeModal }: SavedSchemeListProps) {
                 <Text c="dimmed" fz={14} ta="right">
                     {contentData.addedDate ?? "N/A"}
                 </Text>
-                <Box style={{ height: "80vh", width: "100%" }}>
+                <div style={{ height: "80vh", width: "100%" }}>
                     <ERTableComp tableArray={contentData.data} />
-                </Box>
+                </div>
             </>
         ),
     });
 
     return (
         <>
-
             {templateArray.length === 0 && (
                 <NavLink
                     disabled
@@ -62,58 +61,60 @@ function SavedSchemeList({ closeModal }: SavedSchemeListProps) {
                 />
             )}
 
-            {templateArray.map(v => (
-                <Grid key={v.name}>
-                    <Grid.Col span={9}>
-                        <NavLink
-                            label={v.name}
-                            leftSection={<IconListDetails size={16} stroke={1.5} />}
-                        />
-                    </Grid.Col>
+            <Stack gap={6}>
+                {templateArray.map(v => (
+                    <Paper key={v.name} withBorder radius="md" px="sm" py={6}>
+                        <Group justify="space-between" wrap="nowrap" gap="xs">
+                            <Group gap={8} wrap="nowrap" style={{ minWidth: 0 }}>
+                                <IconListDetails size={16} stroke={1.5} />
+                                <Text size="sm" truncate>
+                                    {v.name}
+                                </Text>
+                            </Group>
 
-                    <Grid.Col span={1}>
-                        <Tooltip label={`Delete ${v.name}`}>
-                            <ActionIcon
-                                variant="light"
-                                color="red"
-                                onClick={() => {
-                                    openDeleteSchemeConfirmModal(v.name);
-                                }}
-                            >
-                                <IconTrashOff size={16} />
-                            </ActionIcon>
-                        </Tooltip>
-                    </Grid.Col>
+                            {/* Order matters: delete, info, load */}
+                            <Group gap={4} wrap="nowrap">
+                                <Tooltip label={`Delete ${v.name}`}>
+                                    <ActionIcon
+                                        variant="subtle"
+                                        color="red"
+                                        onClick={() => {
+                                            openDeleteSchemeConfirmModal(v.name);
+                                        }}
+                                    >
+                                        <IconTrashOff size={16} />
+                                    </ActionIcon>
+                                </Tooltip>
 
-                    <Grid.Col span={1}>
-                        <Tooltip label={`Scheme info`}>
-                            <ActionIcon
-                                variant="light"
-                                onClick={() => contentDBViewModal(v)}
-                            >
-                                <IconInfoCircle size={16} />
-                            </ActionIcon>
-                        </Tooltip>
-                    </Grid.Col>
+                                <Tooltip label={`Scheme info`}>
+                                    <ActionIcon
+                                        variant="subtle"
+                                        color="gray"
+                                        onClick={() => contentDBViewModal(v)}
+                                    >
+                                        <IconInfoCircle size={16} />
+                                    </ActionIcon>
+                                </Tooltip>
 
-                    <Grid.Col span={1}>
-                        <Tooltip label={`Load ${v.name}`}>
-                            <ActionIcon
-                                variant="light"
-                                onClick={() => {
-                                    // Deep copy so the loaded scheme does not alias the stored template
-                                    importTableObj(structuredClone(v.data));
-                                    !!closeModal && closeModal()
-                                    commonSuccessActions();
-                                }}
-                            >
-                                <IconCloudDownload size={16} />
-                            </ActionIcon>
-                        </Tooltip>
-                    </Grid.Col>
-
-                </Grid>
-            ))}
+                                <Tooltip label={`Load ${v.name}`}>
+                                    <ActionIcon
+                                        variant="subtle"
+                                        color="blue"
+                                        onClick={() => {
+                                            // Deep copy so the loaded scheme does not alias the stored template
+                                            importTableObj(structuredClone(v.data));
+                                            !!closeModal && closeModal()
+                                            commonSuccessActions();
+                                        }}
+                                    >
+                                        <IconCloudDownload size={16} />
+                                    </ActionIcon>
+                                </Tooltip>
+                            </Group>
+                        </Group>
+                    </Paper>
+                ))}
+            </Stack>
         </>
     )
 }

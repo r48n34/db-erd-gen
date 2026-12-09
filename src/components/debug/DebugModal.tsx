@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useHotkeys } from '@mantine/hooks';
-import { Drawer, Burger, NavLink, Tooltip, Text, Group, Image } from '@mantine/core';
+import { Badge, Box, Burger, Drawer, NavLink, ScrollArea, Stack, Tooltip, Text, Group, Image } from '@mantine/core';
 
 import DeleteAllData from './DeleteAllData';
 
@@ -45,7 +45,6 @@ import { tableDataToPrismaScheme } from '../../utilis/dataBase/tableDataToPrisma
 import { tableDataToSequelizeScheme } from '../../utilis/dataBase/tableDataToSequelize';
 
 import SavedScheme from './SavedSchemeBtn';
-import GrandMenu from '../common/menu/GrandMenu';
 import { tableDataToYupTypeScheme } from '../../utilis/dataBase/tableDataToYupType';
 import { tableDataToValibotTypeScheme } from '../../utilis/dataBase/tableDataToValibotType';
 import { tableDataToDrizzleScheme } from '../../utilis/dataBase/tableDataToDrizzle';
@@ -63,27 +62,32 @@ function DebugModal() {
                 opened={opened}
                 onClose={() => setOpened(false)}
                 title={
-                    <>
-                        <Group>
-                            <Image
-                                radius="md"
-                                src="/logo.ico"
-                                h={35}
-                                w={35}
-                            />
-                            <Text fw={300} fz={22} >
-                                DB graphers
-                            </Text>
-                            <GrandMenu />
-                        </Group>
-                        <Text c="dimmed" fz={"sm"} mt={6}>
-                            Beta Version
+                    <Group gap="sm" wrap="nowrap">
+                        <Image
+                            radius="sm"
+                            src="/logo.ico"
+                            h={28}
+                            w={28}
+                            alt="DB graphers"
+                        />
+                        <Text fw={600} size="md">
+                            DB graphers
                         </Text>
-                    </>
+                        <Badge size="xs" variant="light" color="gray" radius="sm">
+                            Beta
+                        </Badge>
+                    </Group>
                 }
-                padding="xl"
-                size="xl"
+                padding="md"
+                size={400}
+                scrollAreaComponent={ScrollArea.Autosize}
+                styles={{ content: { borderRight: "1px solid var(--mantine-color-default-border)" } }}
             >
+                <Stack gap="lg" pb="md">
+                <Box>
+                <Text size="xs" tt="uppercase" fw={600} c="dimmed" mb={4} px="sm">
+                    Code generation
+                </Text>
                 <NavLink
                     label="Generate"
                     leftSection={<IconArchive size={16} stroke={1.5} />}
@@ -400,6 +404,12 @@ function DebugModal() {
                     </NavLink>
 
                 </NavLink>
+                </Box>
+
+                <Box>
+                <Text size="xs" tt="uppercase" fw={600} c="dimmed" mb={4} px="sm">
+                    Scheme
+                </Text>
 
                 <NavLink
                     label="Import / Export Scheme"
@@ -435,6 +445,12 @@ function DebugModal() {
                 >
                     <ImportTemplateBtn />
                 </NavLink>
+                </Box>
+
+                <Box>
+                <Text size="xs" tt="uppercase" fw={600} c="dimmed" mb={4} px="sm">
+                    Danger zone
+                </Text>
 
                 <NavLink
                     label="Dangerous zone"
@@ -444,6 +460,8 @@ function DebugModal() {
                     <DeleteAllData showsFormat="NavLink" />
                     <DeleteAllSchemeBtn showsFormat="NavLink" />
                 </NavLink>
+                </Box>
+                </Stack>
             </Drawer>
 
             <Group>

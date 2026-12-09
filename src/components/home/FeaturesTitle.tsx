@@ -1,4 +1,4 @@
-import { Title, SimpleGrid, Text, Button, ThemeIcon, Grid, rem } from '@mantine/core';
+import { Title, SimpleGrid, Text, ThemeIcon, Grid, Paper, rem, Box } from '@mantine/core';
 import { IconReceiptOff, IconFlame, IconCircleDotted, IconFileCode } from '@tabler/icons-react';
 import classes from '../../styles/FeaturesTitle.module.css';
 
@@ -27,27 +27,27 @@ const features = [
 
 export function FeaturesTitle() {
     const items = features.map((feature) => (
-        <div key={feature.title}>
+        <Paper key={feature.title} withBorder radius="md" p="lg">
             <ThemeIcon
-                size={44}
+                size={40}
                 radius="md"
-                variant="gradient"
-                gradient={{ deg: 133, from: 'blue', to: 'cyan' }}
+                variant="light"
+                color="blue"
             >
-                <feature.icon style={{ width: rem(26), height: rem(26) }} stroke={1.5} />
+                <feature.icon style={{ width: rem(22), height: rem(22) }} stroke={1.5} />
             </ThemeIcon>
-            <Text fz="lg" mt="sm" fw={500}>
+            <Text fz="md" mt="sm" fw={600}>
                 {feature.title}
             </Text>
             <Text c="dimmed" fz="sm" mt={4}>
                 {feature.description}
             </Text>
-        </div>
+        </Paper>
     ));
 
     return (
-        <div className={classes.wrapper}>
-            <Grid gap={80}>
+        <Box className={classes.wrapper}>
+            <Grid gap={48}>
                 <Grid.Col span={{ base: 12, md: 5 }}>
                     <Title className={classes.title} order={2}>
                         Open source entity relationship diagrams design tool
@@ -55,23 +55,13 @@ export function FeaturesTitle() {
                     <Text c="dimmed">
                         Free to used, no limitations, easy to use. Create and export is just in a few clicks!
                     </Text>
-
-                    {/* <Button
-                        variant="gradient"
-                        gradient={{ deg: 133, from: 'blue', to: 'cyan' }}
-                        size="lg"
-                        radius="md"
-                        mt="xl"
-                    >
-                        Get started
-                    </Button> */}
                 </Grid.Col>
                 <Grid.Col span={{ base: 12, md: 7 }}>
-                    <SimpleGrid cols={{ base: 1, md: 2 }} spacing={30}>
+                    <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
                         {items}
                     </SimpleGrid>
                 </Grid.Col>
             </Grid>
-        </div>
+        </Box>
     );
 }

@@ -4,7 +4,10 @@ import { Column, Table } from "../../../interface/inputData";
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
 import { useForm } from '@mantine/form';
-import { Tooltip, ActionIcon, Modal, Group, Button, TextInput, Grid, Switch, Select, Center } from "@mantine/core";
+import {
+    Tooltip, ActionIcon, Modal, Group, Button, TextInput, Switch, Select, Center,
+    Box, Input, ScrollArea, Text
+} from "@mantine/core";
 
 import { IconSquarePlus, IconEdit, IconTrash, IconDeviceFloppy, IconGripVertical, IconRefresh } from '@tabler/icons-react';
 import useTableStore from "../../../store/zustandStore";
@@ -15,6 +18,7 @@ import { commonSuccessActions, failedDeleteMessage } from "../../../utilis/notif
 import { groupedPostgresTypeArray } from "../../../data/database/postgresType";
 import ColumnTypeList from "../../dataSample/ColumnTypeList";
 import useSettingStoreStore, { SettingData } from "../../../store/settingStore";
+import classes from "../../../styles/TableForm.module.css";
 
 
 interface FormColumns {
@@ -81,11 +85,13 @@ type TableFormProps = {
     mode: "create" | "edit"
     allTableData: Table[]
     editData?: Table // Optional if creating table 
+    /** Renders a labelled button instead of the default icon-only trigger */
+    triggerLabel?: string
 
-    [x:string]: any; // For ActionIcon
+    [x: string]: any; // For ActionIcon / Button
 };
 
-function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFormProps) {
+function TableForm({ mode = "create", allTableData, editData, triggerLabel, ...rest }: TableFormProps) {
 
     const [opened, setOpened] = useState<boolean>(false);
 
@@ -120,115 +126,104 @@ function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFo
 
     const tablesField = form.values.columns.map((v, index) => (
         <Draggable key={"col_" + v.id} index={index} draggableId={"col_" + v.id}>
-            {(provided) => (
-                <Grid ref={provided.innerRef} {...provided.draggableProps}>
-                    <Grid.Col span={{ base: 1, md: 1 }}>
-                        <Group mt={26}>
-                            <Center {...provided.dragHandleProps}>
-                                <IconGripVertical size="1.2rem" />
-                            </Center>
+            {(provided, snapshot) => (
+                <Box
+                    ref={provided.innerRef}
+                    {...provided.draggableProps}
+                    className={`${classes.row} ${snapshot.isDragging ? classes.rowDragging : ""}`}
+                >
+                    <Box className={classes.controls}>
+                        <Center className={classes.grip} {...provided.dragHandleProps}>
+                            <IconGripVertical size="1.2rem" />
+                        </Center>
 
-                            <Tooltip label="Delete column">
-                                <ActionIcon
-                                    variant="light"
+                        <Tooltip label="Delete column">
+                            <ActionIcon
+                                variant="subtle"
+                                color="red"
+                                onClick={() => form.removeListItem('columns', index)}
+                            >
+                                <IconTrash size={16} />
+                            </ActionIcon>
+                        </Tooltip>
+                    </Box>
 
-                                    color="red"
-                                    onClick={() => form.removeListItem('columns', index)}
-                                >
-                                    <IconTrash size={16} />
-                                </ActionIcon>
-                            </Tooltip>
-                        </Group>
-                    </Grid.Col>
+                    <TextInput
+                        withAsterisk
+                        label="Column name"
+                        placeholder="id"
+                        {...form.getInputProps(`columns.${index}.name`)}
+                    />
 
-                    <Grid.Col span={{ base: 2, md: 2 }}>
-                        <TextInput
-                            withAsterisk
-                            label="Column name"
-                            placeholder="id"
-                            {...form.getInputProps(`columns.${index}.name`)}
-                        />
-                    </Grid.Col>
+                    <Select
+                        label={<div style={{ display: "inline-block" }}><ColumnTypeList /></div>}
+                        placeholder="integer"
+                        withAsterisk
+                        searchable
+                        data={groupedPostgresTypeArray}
+                        {...form.getInputProps(`columns.${index}.dataType`)}
+                    />
 
-                    <Grid.Col span={{ base: 2, md: 2 }}>
-                        <Select
-                            label={<div style={{ display: "inline-block" }}><ColumnTypeList /></div>}
-                            placeholder="integer"
-                            withAsterisk
-                            searchable
-                            data={groupedPostgresTypeArray}
-                            {...form.getInputProps(`columns.${index}.dataType`)}
-                        />
-                    </Grid.Col>
-
-                    <Grid.Col span={{ base: 3, md: 3 }}>
-                        <Group mt={12}>
+                    <Box>
+                        <Input.Label>Constraints</Input.Label>
+                        {/* Order and count of the switches are relied upon by the tests */}
+                        <Box className={classes.flags}>
                             <Switch
-                                mt={10}
                                 label="PK" size="xs"
                                 {...form.getInputProps(`columns.${index}.isPrimaryKey`, { type: 'checkbox' })}
                             />
 
                             <Switch
-                                mt={10}
                                 label="FK" size="xs"
                                 disabled={allTableData.length <= 1 && mode === "edit"}
                                 {...form.getInputProps(`columns.${index}.isForeignKey`, { type: 'checkbox' })}
                             />
-                        </Group>
 
-                        <Group>
                             <Switch
-                                mt={10}
                                 label="Unique" size="xs"
                                 {...form.getInputProps(`columns.${index}.unique`, { type: 'checkbox' })}
                             />
 
                             <Switch
-                                mt={10}
                                 label="Not Null" size="xs"
                                 {...form.getInputProps(`columns.${index}.notNull`, { type: 'checkbox' })}
                             />
-                        </Group>
-                    </Grid.Col>
+                        </Box>
+                    </Box>
 
                     {form.values.columns[index].isForeignKey
                         ? (
                             <>
-                                <Grid.Col span={{ base: 2, md: 2 }}>
-                                    <Select
-                                        label="FK Table name"
-                                        placeholder="name"
-                                        withAsterisk
-                                        disabled={allTableData.length <= 1 && mode === "edit"}
-                                        data={
-                                            Array.isArray(allTableData)
-                                                ? allTableData.map(v => ({ value: v.name, label: v.name, disabled: v.name === form.values.tableName }))
-                                                : []
-                                        }
-                                        {...form.getInputProps(`columns.${index}.foreignTo.name`)}
-                                    />
-                                </Grid.Col>
+                                <Select
+                                    label="FK Table name"
+                                    placeholder="name"
+                                    withAsterisk
+                                    disabled={allTableData.length <= 1 && mode === "edit"}
+                                    data={
+                                        Array.isArray(allTableData)
+                                            ? allTableData.map(v => ({ value: v.name, label: v.name, disabled: v.name === form.values.tableName }))
+                                            : []
+                                    }
+                                    {...form.getInputProps(`columns.${index}.foreignTo.name`)}
+                                />
 
-                                <Grid.Col span={{ base: 2, md: 2 }}>
-                                    <Select
-                                        label="FK Column"
-                                        placeholder="id"
-                                        withAsterisk
-                                        disabled={!form.values.columns[index].foreignTo!.name}
-                                        data={
-                                            form.values.columns[index].foreignTo!.name
-                                                ? (allTableData.find(v => v.name === form.values.columns[index].foreignTo!.name)?.columns ?? []).map(v => v.name)
-                                                : []
-                                        }
-                                        {...form.getInputProps(`columns.${index}.foreignTo.column`)}
-                                    />
-                                </Grid.Col>
+                                <Select
+                                    label="FK Column"
+                                    placeholder="id"
+                                    withAsterisk
+                                    disabled={!form.values.columns[index].foreignTo!.name}
+                                    data={
+                                        form.values.columns[index].foreignTo!.name
+                                            ? (allTableData.find(v => v.name === form.values.columns[index].foreignTo!.name)?.columns ?? []).map(v => v.name)
+                                            : []
+                                    }
+                                    {...form.getInputProps(`columns.${index}.foreignTo.column`)}
+                                />
                             </>)
-                        : (<Grid.Col span={{ base: 3, md: 3 }}><></></Grid.Col>)
+                        : (<><Box /><Box /></>)
                     }
 
-                </Grid>
+                </Box>
             )}
         </Draggable>
 
@@ -319,10 +314,11 @@ function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFo
     return (
         <>
             <Modal
-                size="95%"
+                size="min(1180px, 96vw)"
                 opened={opened}
                 onClose={() => setOpened(false)}
                 title={mode === "create" ? "Create table" : "Edit table"}
+                scrollAreaComponent={ScrollArea.Autosize}
             >
                 <form onSubmit={form.onSubmit((values) => handleSubmit(values))}>
 
@@ -335,21 +331,15 @@ function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFo
                         {...form.getInputProps('tableName')}
                     />
 
-                    <Group justify="space-between" mt="lg" mb={12}>
-                        <Group justify="center">
-                            <Tooltip label="Reset to changes state">
-                                <Button
-                                    onClick={() => form.reset()}
-                                    variant="light"
-                                    leftSection={<IconRefresh size={16} />}
-                                >
-                                    Reset all
-                                </Button>
-                            </Tooltip>
-                        </Group>
+                    <Group justify="space-between" mt="lg" mb="sm">
+                        <Text size="sm" fw={500}>
+                            Columns
+                        </Text>
 
                         <Button
                             variant="light"
+                            size="xs"
+                            leftSection={<IconSquarePlus size={16} />}
                             onClick={() =>
                                 form.insertListItem(
                                     'columns',
@@ -373,7 +363,6 @@ function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFo
                         </Button>
                     </Group>
 
-
                     <DragDropContext
                         onDragEnd={({ destination, source }) =>
                             destination?.index !== undefined && form.reorderListItem('columns', { from: source.index, to: destination.index })
@@ -381,7 +370,7 @@ function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFo
                     >
                         <Droppable droppableId="dnd-list" direction="vertical">
                             {(provided) => (
-                                <div {...provided.droppableProps} ref={provided.innerRef}>
+                                <div {...provided.droppableProps} ref={provided.innerRef} className={classes.rows}>
                                     {tablesField}
                                     {provided.placeholder}
                                 </div>
@@ -389,23 +378,54 @@ function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFo
                         </Droppable>
                     </DragDropContext>
 
+                    <Box className={classes.footer}>
+                        <Group justify="space-between">
+                            <Tooltip label="Reset to changes state">
+                                <Button
+                                    onClick={() => form.reset()}
+                                    variant="subtle"
+                                    color="gray"
+                                    leftSection={<IconRefresh size={16} />}
+                                >
+                                    Reset all
+                                </Button>
+                            </Tooltip>
 
-                    <Group justify="flex-end" mt="md">
-                        <Button type="submit" leftSection={<IconDeviceFloppy size={18} />} variant="light">
-                            Save Changes
-                        </Button>
-                    </Group>
+                            <Group gap="sm">
+                                <Button variant="default" onClick={() => setOpened(false)}>
+                                    Cancel
+                                </Button>
+                                <Button type="submit" leftSection={<IconDeviceFloppy size={18} />}>
+                                    Save Changes
+                                </Button>
+                            </Group>
+                        </Group>
+                    </Box>
 
                 </form>
             </Modal>
 
-            <Group justify="center">
-                <Tooltip label={mode === "create" ? "Add table" : "Edit table"}>
-                    <ActionIcon variant="light" onClick={() => setOpened(true)} size="md" {...rest}>
-                        {mode === "create" ? <IconSquarePlus size={20} /> : <IconEdit size={18} />}
-                    </ActionIcon>
-                </Tooltip>
-            </Group>
+            {triggerLabel
+                ? (
+                    <Button
+                        size="xs"
+                        leftSection={mode === "create" ? <IconSquarePlus size={16} /> : <IconEdit size={16} />}
+                        onClick={() => setOpened(true)}
+                        {...rest}
+                    >
+                        {triggerLabel}
+                    </Button>
+                )
+                : (
+                    <Group justify="center">
+                        <Tooltip label={mode === "create" ? "Add table" : "Edit table"}>
+                            <ActionIcon variant="light" onClick={() => setOpened(true)} size="md" {...rest}>
+                                {mode === "create" ? <IconSquarePlus size={20} /> : <IconEdit size={18} />}
+                            </ActionIcon>
+                        </Tooltip>
+                    </Group>
+                )
+            }
         </>
     );
 }
