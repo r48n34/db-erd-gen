@@ -13,6 +13,7 @@ function ImportTemplateBtn() {
 
     const openModal = () => openConfirmModal({
         title: 'Confirm',
+        centered: true,
         children: (
             <Text size="sm">
                 The current table scheme will be deleted. Are you sure to do this?

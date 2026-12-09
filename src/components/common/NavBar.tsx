@@ -1,5 +1,4 @@
 import { Divider, Group, Image, Paper, Text } from '@mantine/core';
-import ThemeToggleBtn from './ThemeToggleBtn';
 import DebugModal from '../debug/DebugModal';
 import SavedScheme from '../debug/SavedSchemeBtn';
 import FileMenu from './FileMenu';
@@ -31,11 +30,11 @@ export default function NavBar() {
                 </Group>
             </Group>
 
+            {/* Theme switching lives in Settings > Theme (and on Ctrl+J) */}
             <Paper withBorder radius="md" p={4}>
                 <Group gap={4} wrap="nowrap">
                     <SavedScheme types="btn" />
                     <GrandMenu />
-                    <ThemeToggleBtn />
                 </Group>
             </Paper>
         </Group>
