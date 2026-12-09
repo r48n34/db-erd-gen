@@ -120,21 +120,17 @@ describe('RawMenu', () => {
     test('opens on the general tab', () => {
         renderWithProviders(<RawMenu />)
 
-        expect(screen.getAllByRole('tab')).toHaveLength(3)
+        expect(screen.getAllByRole('tab')).toHaveLength(2)
         expect(screen.getByText('General settings')).toBeTruthy()
     })
 
-    test('switches to the theme and misc panels', async () => {
+    test('switches to the theme panel', async () => {
         renderWithProviders(<RawMenu />)
 
-        const [, themeTab, miscTab] = screen.getAllByRole('tab')
+        const [, themeTab] = screen.getAllByRole('tab')
 
         fireEvent.click(themeTab)
         expect(await screen.findByText('Theme settings')).toBeTruthy()
-
-        // the "Misc" label exists twice (tab + panel heading), so click the tab
-        fireEvent.click(miscTab)
-        expect(await screen.findByText('Life is like an npm install – you never know what you are going to get.')).toBeTruthy()
     })
 })
 
