@@ -16,14 +16,15 @@ vi.mock('@mantine/modals', async (importOriginal) => {
 })
 
 vi.mock('../../src/utilis/notificationUtilis', () => ({
-    commonSuccessActions: vi.fn(),
+    notifySuccess: vi.fn(),
+    notifyError: vi.fn(),
     failedDelete: vi.fn(),
-    failedDeleteMessage: vi.fn(),
 }))
 
 import ErrorComp from '../../src/components/common/ErrorComp'
 import LoadingPage from '../../src/components/common/LoadingPage'
 import FileMenu from '../../src/components/common/FileMenu'
+import HelpMenu from '../../src/components/common/HelpMenu'
 import NavBar from '../../src/components/common/NavBar'
 import ThemeToggleBtn from '../../src/components/common/ThemeToggleBtn'
 import ThemeToggleSwitch from '../../src/components/common/ThemeToggleSwitch'
@@ -91,18 +92,41 @@ describe('theme toggles', () => {
 })
 
 describe('GeneralSetting', () => {
-    test('renders the switch in the off position by default', () => {
+    beforeEach(() => {
+        useSettingStoreStore.setState({
+            settings: {
+                defaultToNotNull: false,
+                hasSeenWelcome: false,
+                hasSeenTour: false,
+                showMiniMap: false,
+                snapToGrid: false,
+                autoFitOnLoad: true,
+            },
+        })
+    })
+
+    test('renders every canvas and column preference', () => {
         renderWithProviders(<GeneralSetting />)
 
-        expect((screen.getByRole('switch') as HTMLInputElement).checked).toBe(false)
+        expect(screen.getAllByRole('switch')).toHaveLength(4)
+        expect(screen.getByText('Default creating columns with Not Null')).toBeTruthy()
+        expect(screen.getByText('Show the mini map')).toBeTruthy()
     })
 
     test('writes the toggled value into the setting store', () => {
         renderWithProviders(<GeneralSetting />)
 
-        fireEvent.click(screen.getByRole('switch'))
+        fireEvent.click(screen.getByLabelText('Default Not Null'))
 
         expect(useSettingStoreStore.getState().settings.defaultToNotNull).toBe(true)
+    })
+
+    test('toggles the fit view preference off', () => {
+        renderWithProviders(<GeneralSetting />)
+
+        fireEvent.click(screen.getByLabelText('Fit view on load'))
+
+        expect(useSettingStoreStore.getState().settings.autoFitOnLoad).toBe(false)
     })
 })
 
@@ -166,10 +190,35 @@ describe('FileMenu and NavBar', () => {
         expect(await screen.findByText('Export JSON')).toBeTruthy()
     })
 
-    test('NavBar renders both menus and the save button', () => {
+    test('NavBar renders the three menus, the history controls and the save status', () => {
         renderWithProviders(<NavBar />)
 
         expect(screen.getByText('File')).toBeTruthy()
-        expect(screen.getByText('Generation')).toBeTruthy()
+        expect(screen.getByText('Generate')).toBeTruthy()
+        expect(screen.getByText('Help')).toBeTruthy()
+        expect(screen.getByLabelText('Undo')).toBeTruthy()
+        expect(screen.getByLabelText('Redo')).toBeTruthy()
+        // Nothing is hidden behind the retired burger drawer any more
+        expect(screen.queryByTitle('Menu')).toBeTruthy() // settings icon only
+        expect(screen.queryByText('Control menu')).toBeNull()
+    })
+
+    test('the File menu groups import, export and the danger zone', async () => {
+        renderWithProviders(<FileMenu />)
+
+        fireEvent.click(screen.getByText('File'))
+
+        expect(await screen.findByText('New blank schema')).toBeTruthy()
+        expect(screen.getByText('Browse templates')).toBeTruthy()
+        expect(screen.getByText('Danger zone')).toBeTruthy()
+    })
+
+    test('Help menu lists the tour and the shortcut sheet', async () => {
+        renderWithProviders(<HelpMenu />)
+
+        fireEvent.click(screen.getByText('Help'))
+
+        expect(await screen.findByText('Product tour')).toBeTruthy()
+        expect(screen.getByText('Keyboard shortcuts')).toBeTruthy()
     })
 })

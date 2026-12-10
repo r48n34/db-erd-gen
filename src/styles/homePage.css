@@ -1,0 +1,852 @@
+/* Home page styles. Loaded on /home only, after the kit stylesheets, so the
+   page's rules win ties against the kit's. */
+
+/* ------------------------------------------------------------------ shell */
+html.hp-root {
+    scroll-padding-top: var(--nav);
+}
+
+/* The page model wants only header.nav, main, footer.closing and nav.actionbar
+   directly under body; the app's root and its dev overlay sit outside it. */
+html.hp-root #root {
+    display: contents;
+}
+
+/* The dev-only click-to-component overlay sets display inline, so it needs the
+   keyword to step aside on this route. */
+html.hp-root body > div[data-ttc-ui],
+html.hp-root body > div[data-portal] {
+    display: none !important;
+}
+
+.hp-logo {
+    width: 24px;
+    height: 24px;
+    border-radius: 5px;
+}
+
+.footer__mark .hp-logo {
+    width: 0.8em;
+    height: 0.8em;
+}
+
+/* ------------------------------------------------------------------ dark surfaces */
+/* The app's own dark tokens, so the pictures show the product as it looks in
+   the dark scheme whatever the page's scheme is. */
+#top .hp-win,
+#editor .hp-editor,
+#generators .hp-app,
+#keyboard .panel,
+#templates .panel,
+#limits .panel {
+    --fx-bg: #14161a;
+    --fx-surface: #1b1e23;
+    --fx-ink: #e9ecef;
+    --fx-muted: #aab1bb;
+    --fx-accent: #8fa6ff;
+    --fx-accent-ink: #0b0c0e;
+    --app-canvas-bg: var(--mantine-color-dark-8);
+    --app-canvas-dot: var(--mantine-color-dark-4);
+    --app-node-bg: var(--mantine-color-dark-6);
+    --app-node-header-bg: var(--mantine-color-dark-7);
+    --app-node-border: var(--mantine-color-dark-4);
+    --app-edge: var(--mantine-color-dark-3);
+    --app-edge-selected: var(--mantine-color-blue-5);
+    --mantine-color-text: var(--mantine-color-dark-0);
+    --mantine-color-dimmed: var(--mantine-color-dark-2);
+    --mantine-color-body: var(--mantine-color-dark-8);
+    color: var(--mantine-color-text);
+    color-scheme: dark;
+}
+
+/* ------------------------------------------------------------------ hero window */
+.hp-win {
+    background: #14161a;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.06),
+        0 24px 48px -24px rgba(8, 10, 14, 0.55);
+}
+
+.hp-win .ui-head {
+    background: var(--u-fill);
+}
+
+/* The window is a masked frame: the canvas ends above its fade, so nothing in
+   it is left half-erased. */
+.hp-win__canvas {
+    height: 520px;
+}
+
+/* ------------------------------------------------------------------ app frame (#generators) */
+.app.ui {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: minmax(0, 1fr);
+    margin-top: var(--s-7);
+    background: var(--u-bg);
+    border: 1px solid var(--u-border);
+    border-radius: var(--u-r);
+    box-shadow: var(--u-shadow);
+}
+
+.app > .app__pane {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.app > .app__pane + .app__pane {
+    border-left: 1px solid var(--u-line);
+}
+
+.app > .app__pane > .ui-panel {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.hp-win-list .ui-win__search {
+    width: 184px;
+}
+
+.hp-win-list .ui-kbd {
+    flex: none;
+    white-space: nowrap;
+}
+
+.hp-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    padding: 6px 0;
+}
+
+.hp-row {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    height: 32px;
+    padding: 0 16px;
+    text-align: left;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--u-ink);
+}
+
+.hp-row:hover {
+    background: var(--u-fill);
+}
+
+.hp-row.is-sel {
+    background: var(--u-fill-2);
+}
+
+.hp-row:focus-visible,
+.hp-code .ui-code__tab:focus-visible {
+    outline: 2px solid var(--u-accent);
+    outline-offset: -2px;
+}
+
+.hp-row__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+}
+
+.hp-row__lang {
+    font-family: var(--ui-mono);
+    font-size: 11px;
+    color: var(--u-muted);
+}
+
+.hp-app .ui-avatar {
+    background: var(--u-fill-2);
+    color: var(--u-ink);
+    font-weight: 500;
+}
+
+.hp-code {
+    height: 100%;
+}
+
+.hp-code .ui-code__pre {
+    min-height: calc(100% - 40px);
+}
+
+.hp-code .ui-code__tab {
+    height: 36px;
+    cursor: pointer;
+}
+
+.hp-code .ui-code__ln,
+.hp-json .ui-code__ln {
+    min-height: 20px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------------ editor picture (#editor) */
+.hp-editor {
+    padding: 0;
+    align-items: stretch;
+}
+
+/* the picture takes the room the heading leaves, down to the section's foot */
+#editor .wrap {
+    min-height: 0;
+}
+
+.hp-editor-frame {
+    display: flex;
+    flex: 1 1 0;
+    min-height: 300px;
+}
+
+.hp-editor-frame > .hp-editor {
+    flex: 1 1 0;
+}
+
+.hp-editor[data-layout="desktop"],
+.hp-editor[data-layout="laptop"] {
+    --ratio: 260px;
+}
+
+.hp-editor[data-layout="tablet"] {
+    --ratio: 24%;
+}
+
+.hp-editor[data-layout="phone"] {
+    --ratio: 100%;
+}
+
+.frame.hp-editor > .hp-editor__canvas {
+    position: absolute;
+    inset: 0;
+}
+
+.hp-editor-facts {
+    margin-top: var(--s-7);
+}
+
+/* ------------------------------------------------------------------ read-only canvases */
+/* The app's table card always renders the edit form's trigger; a picture that
+   cannot be edited must not show a pencil that does nothing. */
+.hp-win .db-node-card button,
+.hp-editor .db-node-card button {
+    display: none;
+}
+
+/* React Flow prints its own credit line under the canvas. */
+.hp-win .react-flow__attribution a,
+.hp-editor .react-flow__attribution a {
+    color: #aab1bb;
+}
+
+/* The dot grid is drawn here rather than by React Flow's <Background>, so the
+   picture is one drawn mock with no empty layer of its own. */
+.hp-win .react-flow,
+.hp-editor .react-flow {
+    background-color: var(--app-canvas-bg);
+    background-image: radial-gradient(circle, var(--app-canvas-dot) 1px, transparent 1.5px);
+    background-size: 16px 16px;
+}
+
+/* Each edge sits in its own svg; the kit caps svg at max-width: 100%, which
+   would collapse them to nothing, so they are sized here and paint outside. */
+.hp-win .react-flow__edges,
+.hp-editor .react-flow__edges {
+    position: absolute;
+    inset: 0;
+}
+
+.hp-win .react-flow__edges svg,
+.hp-editor .react-flow__edges svg {
+    width: 1px;
+    height: 1px;
+    max-width: none;
+    overflow: visible;
+}
+
+/* ------------------------------------------------------------------ card panels */
+/* The kit's .panel grows (flex: 1 0 auto) inside its card, so a card row reaches
+   the foot of the screen it belongs to. --p-h is that growth's floor. */
+#keyboard .panel,
+#templates .panel {
+    --p-h: 336px;
+}
+
+#limits .panel {
+    --p-h: 392px;
+}
+
+#keyboard .card .panel,
+#templates .card .panel,
+#limits .panel {
+    background: #14161a;
+    --calm-k: 0%;
+}
+
+/* A fragment sits in the middle of its panel with 16px of ground on every side. */
+.hp-frag {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    overflow: hidden;
+}
+
+/* command palette */
+.hp-palette {
+    width: 100%;
+    max-width: 320px;
+    background: var(--u-bg);
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 1px var(--u-line);
+    overflow: hidden;
+}
+
+.hp-palette .ui-head {
+    height: 44px;
+}
+
+.hp-palette__group {
+    display: flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 16px;
+    font-size: 13px;
+    color: var(--u-muted);
+}
+
+.hp-palette__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 36px;
+    padding: 0 16px;
+    font-size: 13px;
+    color: var(--u-ink);
+}
+
+.hp-palette__row + .hp-palette__row {
+    box-shadow: inset 0 1px 0 var(--u-line);
+}
+
+.hp-palette__keys {
+    display: inline-flex;
+    gap: 6px;
+}
+
+.hp-palette__keys .ui-kbd {
+    height: 22px;
+    padding: 0 6px;
+    font-size: 11px;
+}
+
+/* table card */
+.hp-node-card {
+    width: 320px;
+    max-width: 100%;
+    border-radius: 8px;
+    background: var(--app-node-bg);
+    box-shadow: inset 0 0 0 1px var(--app-node-border);
+    overflow: hidden;
+    font-family: var(--ui-mono);
+    color: var(--mantine-color-text);
+}
+
+.hp-node-card__head {
+    display: flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 12px;
+    background: var(--app-node-header-bg);
+    box-shadow: inset 0 -1px 0 var(--app-node-border);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.hp-node-card__row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    font-size: 12px;
+}
+
+.hp-node-card__key {
+    width: 24px;
+    flex: none;
+    font-size: 9px;
+    font-weight: 700;
+    color: #ffd43b;
+}
+
+.hp-node-card__key--fk {
+    color: #74c0fc;
+}
+
+.hp-node-card__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hp-node-card__flags {
+    font-size: 9px;
+    color: var(--mantine-color-dimmed);
+}
+
+.hp-node-card__type {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--mantine-color-dimmed);
+}
+
+.hp-node-card--light {
+    --app-node-bg: #ffffff;
+    --app-node-header-bg: #f1f3f5;
+    --app-node-border: #dee2e6;
+    --mantine-color-text: #0b0c0e;
+    --mantine-color-dimmed: #434850;
+}
+
+.hp-node-card--light .hp-node-card__key {
+    color: #8a5a00;
+}
+
+.hp-node-card--light .hp-node-card__key--fk {
+    color: #1c5fb8;
+}
+
+.hp-node-card--dark {
+    --app-node-bg: #1b1e23;
+    --app-node-header-bg: #23272e;
+    --app-node-border: #343a43;
+    --mantine-color-text: #e9ecef;
+    --mantine-color-dimmed: #aab1bb;
+}
+
+/* undo and redo */
+.hp-stat {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+    width: 100%;
+    max-width: 280px;
+}
+
+.hp-stat__value {
+    font: var(--display-weight) var(--t-stat) / 1 var(--font-display);
+    color: var(--u-ink);
+}
+
+.hp-stat__label {
+    font-size: 13px;
+    color: var(--u-muted);
+}
+
+.hp-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.hp-keys .ui-kbd {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 14px;
+}
+
+.hp-dots {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 6px;
+    width: 100%;
+    margin-top: 12px;
+}
+
+.hp-dots i {
+    display: block;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--u-fill-3);
+}
+
+.hp-dots i.is-on {
+    background: var(--u-accent);
+}
+
+/* theme */
+.hp-theme {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+}
+
+/* storage */
+.hp-storage {
+    display: grid;
+    width: 100%;
+    max-width: 300px;
+}
+
+.hp-storage__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 52px;
+    font-family: var(--ui-mono);
+    font-size: 12px;
+    color: var(--u-ink);
+}
+
+.hp-storage__row + .hp-storage__row {
+    box-shadow: inset 0 1px 0 var(--u-line);
+}
+
+.hp-storage__note {
+    font-family: var(--ui-font);
+    font-size: 13px;
+    color: var(--u-muted);
+}
+
+/* templates */
+.hp-chips {
+    display: grid;
+    gap: 10px;
+    width: 100%;
+    max-width: 300px;
+}
+
+.hp-chip {
+    display: grid;
+    gap: 4px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--u-fill);
+    box-shadow: inset 0 0 0 1px var(--u-line);
+}
+
+.hp-chip__name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--u-ink);
+}
+
+.hp-chip__tables {
+    font-family: var(--ui-mono);
+    font-size: 12px;
+    color: var(--u-muted);
+}
+
+.hp-json {
+    width: 100%;
+    max-width: 320px;
+    background: var(--u-bg);
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 1px var(--u-line);
+    overflow: hidden;
+}
+
+.hp-json .ui-code__tabs {
+    height: 40px;
+}
+
+.hp-json .ui-code__pre {
+    font: 12px/20px var(--ui-mono);
+}
+
+.hp-json .ui-code__ln {
+    padding-left: 32px;
+}
+
+.hp-files {
+    display: grid;
+    width: 100%;
+    max-width: 300px;
+}
+
+.hp-files__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 44px;
+    font-size: 13px;
+    color: var(--u-ink);
+}
+
+.hp-files__row + .hp-files__row {
+    box-shadow: inset 0 1px 0 var(--u-line);
+}
+
+.hp-files__note {
+    margin-left: auto;
+    color: var(--u-muted);
+}
+
+/* column form (#limits) */
+.hp-form__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 16px;
+    box-shadow: inset 0 -1px 0 var(--u-line);
+}
+
+.hp-form__body {
+    display: grid;
+    padding: 8px 16px 16px;
+}
+
+.hp-form__field,
+.hp-form__switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 48px;
+    font-size: 13px;
+    color: var(--u-ink);
+}
+
+.hp-form__field + .hp-form__field,
+.hp-form__switch {
+    box-shadow: inset 0 1px 0 var(--u-line);
+}
+
+.hp-form__label {
+    color: var(--u-muted);
+}
+
+.hp-form__value {
+    font-family: var(--ui-mono);
+}
+
+/* ------------------------------------------------------------------ faq */
+.hp-stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: var(--s-2);
+}
+
+.hp-stack__icon {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+}
+
+/* ------------------------------------------------------------------ closing */
+.hp-close-word {
+    font-size: clamp(48px, 13vw, 188px);
+    line-height: 1.02;
+    overflow: visible;
+}
+
+/* ------------------------------------------------------------------ section fixes */
+#generators .section-head {
+    margin-bottom: 0;
+}
+
+/* the statement scatters its letters beyond the section while it assembles */
+#local {
+    overflow: clip;
+}
+
+#limits .rows > li {
+    padding-block: var(--s-4);
+}
+
+/* a link is inline-flex, so it stretches as a grid item of the head */
+#faq .link {
+    justify-self: start;
+}
+
+/* ------------------------------------------------------------------ laptop */
+@media (min-width: 1024px) and (max-width: 1279px) {
+    .app.ui {
+        grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    }
+}
+
+/* ------------------------------------------------------------------ tablet */
+@media (min-width: 640px) and (max-width: 1023px) {
+    #keyboard,
+    #templates {
+        --h: 2;
+    }
+
+    #keyboard .panel,
+    #templates .panel {
+        --p-h: 300px;
+    }
+
+    .app.ui {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+
+    .app > .app__pane--list {
+        max-height: 260px;
+    }
+
+    .app > .app__pane + .app__pane {
+        border-left: 0;
+        border-top: 1px solid var(--u-line);
+    }
+
+    .app .ui-win__side {
+        display: none;
+    }
+
+    .app .ui-win__body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .hp-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .hp-row {
+        height: 28px;
+    }
+}
+
+/* ------------------------------------------------------------------ phone */
+@media (max-width: 639px) {
+    /* A phone stacks the sections, so each one takes whole screens: two for the
+       bento (#keyboard and #templates are .g2m, --hm: 2 from the kit) and two for
+       #limits, whose second screen is the column form. */
+
+    /* One flow of cards, not two screen-high rows: the kit's split would leave the
+       first row holding nothing but the heading. */
+    #keyboard > .wrap,
+    #templates > .wrap {
+        display: flex;
+        flex-direction: column;
+        row-gap: var(--s-6);
+        height: auto;
+    }
+
+    /* the kit lets a .g2's children shrink (min-height: 0, align-self: start); in a
+       column that squeezes the card grid below its cards, which then paint past the
+       section's foot. Here each block keeps its own height. */
+    #keyboard > .wrap > *,
+    #templates > .wrap > * {
+        flex: none;
+        align-self: stretch;
+    }
+
+    #keyboard > .wrap > .grid,
+    #templates > .wrap > .grid {
+        min-height: auto;
+        align-content: start;
+    }
+
+    #keyboard .panel,
+    #templates .panel {
+        --p-h: 240px;
+    }
+
+    /* the second screen is the form: the rows hold the first, the panel the rest */
+    #limits {
+        min-height: 200lvh;
+    }
+
+    #limits > .wrap {
+        height: 100%;
+    }
+
+    #limits .grid.grid--top {
+        flex: 1 1 auto;
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+
+    #limits .panel {
+        height: 100%;
+        --p-h: 0;
+    }
+
+    /* six rows, each a name over its note, on the first of the two screens */
+    #limits .rows > li {
+        padding-block: var(--s-3);
+    }
+
+
+    /* a fragment never wider than the panel it sits in */
+    .hp-palette,
+    .hp-node-card,
+    .hp-theme,
+    .hp-storage,
+    .hp-chips,
+    .hp-json,
+    .hp-files {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .hp-theme .hp-node-card {
+        width: 100%;
+    }
+
+    #keyboard .grid > .card,
+    #templates .grid > .card {
+        grid-column: auto / span 12;
+    }
+
+    .app.ui {
+        grid-template-rows: minmax(0, 1fr);
+        height: 420px;
+    }
+
+    .app > .app__pane--list {
+        display: none;
+    }
+
+    .app > .app__pane + .app__pane {
+        border-left: 0;
+        border-top: 0;
+    }
+
+    .hp-editor-facts {
+        display: none;
+    }
+
+    .hp-win__chip {
+        display: none;
+    }
+
+    .hp-node-card__row {
+        gap: 4px;
+        padding: 0 8px;
+        font-size: 11px;
+    }
+
+    .hp-node-card__type {
+        font-size: 11px;
+    }
+
+    /* the window is 240 to 342px tall here: the canvas ends above its fade */
+    .hp-win__canvas {
+        height: 250px;
+    }
+
+    .hp-close-word {
+        font-size: clamp(44px, 12.5vw, 64px);
+    }
+}

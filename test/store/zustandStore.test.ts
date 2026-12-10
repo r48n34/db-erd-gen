@@ -3,12 +3,12 @@ import type { Table } from "../../src/interface/inputData"
 
 vi.mock('../../src/utilis/notificationUtilis', () => ({
     failedDelete: vi.fn(),
-    failedDeleteMessage: vi.fn(),
-    commonSuccessActions: vi.fn(),
+    notifyError: vi.fn(),
+    notifySuccess: vi.fn(),
 }))
 
 import useTableStore from "../../src/store/zustandStore"
-import { failedDelete, failedDeleteMessage } from "../../src/utilis/notificationUtilis"
+import { failedDelete, notifyError } from "../../src/utilis/notificationUtilis"
 import { importString } from "../../src/data/testInputData"
 
 const freshTables = (): Table[] => JSON.parse(importString)
@@ -33,12 +33,18 @@ afterEach(() => {
 })
 
 describe('useTableStore initial state', () => {
-    test('loads the default sample tables', () => {
-        const { tableArray } = useTableStore.getState()
+    test('starts on an empty canvas with an empty history', () => {
+        // A first-time visitor is offered the sample schema by the welcome modal
+        // instead of being seeded with it, so the declared default is an empty list.
+        const initial = useTableStore.getInitialState()
 
-        expect(tableArray.map(v => v.name)).toEqual(['users', 'blog_content'])
-        expect(useTableStore.getState().update).toBe(0)
-        expect(useTableStore.getState().forceUpdate).toBe(false)
+        expect(initial.tableArray).toEqual([])
+        expect(initial.update).toBe(0)
+        expect(initial.forceUpdate).toBe(false)
+        expect(initial.past).toEqual([])
+        expect(initial.future).toEqual([])
+        expect(initial.savedAt).toBeNull()
+        expect(initial.hydrated).toBe(false)
     })
 })
 
@@ -175,7 +181,7 @@ describe('immutability', () => {
         expect(result).toBe(false)
         expect(useTableStore.getState().tableArray.find(v => v.name === 'users')?.columns.map(v => v.name))
             .toContain('id')
-        expect(failedDeleteMessage).toHaveBeenCalledTimes(1)
+        expect(notifyError).toHaveBeenCalledTimes(1)
     })
 
     test('reports success when nothing referenced is dropped', () => {
@@ -185,7 +191,7 @@ describe('immutability', () => {
         })
 
         expect(result).toBe(true)
-        expect(failedDeleteMessage).not.toHaveBeenCalled()
+        expect(notifyError).not.toHaveBeenCalled()
     })
 
     test('allows dropping a self referencing column together with its target', () => {
@@ -207,7 +213,7 @@ describe('immutability', () => {
 
         expect(result).toBe(true)
         expect(useTableStore.getState().tableArray[0].columns.map(v => v.name)).toEqual(['label'])
-        expect(failedDeleteMessage).not.toHaveBeenCalled()
+        expect(notifyError).not.toHaveBeenCalled()
     })
 })
 

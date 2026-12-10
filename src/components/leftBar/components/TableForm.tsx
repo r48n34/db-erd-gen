@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Column, Table } from "../../../interface/inputData";
 
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
@@ -13,7 +13,9 @@ import { IconSquarePlus, IconEdit, IconTrash, IconDeviceFloppy, IconGripVertical
 import useTableStore from "../../../store/zustandStore";
 
 import { uuidGen } from "../../../utilis/uuidGen";
-import { commonSuccessActions, failedDeleteMessage } from "../../../utilis/notificationUtilis";
+import { notifyError, notifySuccess } from "../../../utilis/notificationUtilis";
+import { normalizeName } from "../../../utilis/nameUtils";
+import useUiStore from "../../../store/uiStore";
 
 import { groupedPostgresTypeArray } from "../../../data/database/postgresType";
 import ColumnTypeList from "../../dataSample/ColumnTypeList";
@@ -87,13 +89,35 @@ type TableFormProps = {
     editData?: Table // Optional if creating table 
     /** Renders a labelled button instead of the default icon-only trigger */
     triggerLabel?: string
+    /** Opens itself when a global "new table" request is raised (palette, tour) */
+    listenForCreateSignal?: boolean
 
     [x: string]: any; // For ActionIcon / Button
 };
 
-function TableForm({ mode = "create", allTableData, editData, triggerLabel, ...rest }: TableFormProps) {
+function TableForm({ mode = "create", allTableData, editData, triggerLabel, listenForCreateSignal, ...rest }: TableFormProps) {
 
     const [opened, setOpened] = useState<boolean>(false);
+
+    const createTableSignal = useUiStore((state) => state.createTableSignal);
+
+    // A creation request can come from the command palette or the tour, neither of
+    // which owns this modal. Only the sidebar instance listens, otherwise every
+    // mounted create form would open at once.
+    const lastCreateSignal = useRef<number>(createTableSignal);
+
+    useEffect(() => {
+        if (!listenForCreateSignal) {
+            return;
+        }
+
+        if (createTableSignal === lastCreateSignal.current) {
+            return;
+        }
+
+        lastCreateSignal.current = createTableSignal;
+        setOpened(true);
+    }, [createTableSignal, listenForCreateSignal]);
 
     const addTableObjStore = useTableStore((state) => state.addTableObj);
     const forceUpdateToggle = useTableStore((state) => state.forceUpdateToggle);
@@ -231,26 +255,24 @@ function TableForm({ mode = "create", allTableData, editData, triggerLabel, ...r
 
     function handleSubmit(values: FormObject) {
 
-        const normalizeName = (raw: string) => raw.trim().toLowerCase().split(" ").join("_");
-
         try {
 
             // Empty table name
             if (values.columns.length === 0) {
-                failedDeleteMessage("Table can not be empty.")
+                notifyError("Cannot save the table", "A table needs at least one column.")
                 return
             }
 
             // PK more than one
             if (values.columns.filter(v => v.isPrimaryKey).length >= 2) {
-                failedDeleteMessage("More than one PK exist, please remove it.")
+                notifyError("Cannot save the table", "More than one PK exist, please remove it.")
                 return
             }
 
             // Duplicated column name (compared after normalisation, which is what gets stored)
             const normalizedColumnNames = values.columns.map(v => normalizeName(v.name));
             if (Array.from(new Set(normalizedColumnNames)).length !== values.columns.length) {
-                failedDeleteMessage("Duplicated column name")
+                notifyError("Cannot save the table", "Duplicated column name")
                 return
             }
 
@@ -285,23 +307,40 @@ function TableForm({ mode = "create", allTableData, editData, triggerLabel, ...r
 
                 // Table name already exist (compared after normalisation, which is what gets stored)
                 if (allTableData.some(v => v.name === normalizedTableName)) {
-                    failedDeleteMessage("Table name already exist")
+                    notifyError("Cannot create the table", `A table named "${normalizedTableName}" already exists.`)
                     return
                 }
 
                 addTableObjStore(storeObj);
+
+                notifySuccess(`Table "${normalizedTableName}" created`, {
+                    actionLabel: "Undo",
+                    onAction: () => useTableStore.getState().undo(),
+                });
             }
             else if (mode === "edit") { // Edit table
+                // The form is prefilled with the stored name, so a different name on
+                // submit means the table is being renamed. The store re-points every
+                // foreign key and refuses a name that is already taken.
+                const previousName = editData?.name;
+
                 // The store refuses the update when a still referenced column would be
-                // dropped; in that case the modal stays open and no success is reported
-                if (!updateTableObj(storeObj)) {
+                // dropped; in that case the modal stays open and the store already
+                // reported why, so no success toast is shown.
+                if (!updateTableObj(storeObj, previousName)) {
                     return
                 }
+
                 forceUpdateToggle();
+
+                notifySuccess(
+                    previousName && previousName !== normalizedTableName
+                        ? `Table renamed to "${normalizedTableName}"`
+                        : `Table "${normalizedTableName}" updated`
+                );
             }
 
             setOpened(false);
-            commonSuccessActions();
 
             form.reset()
 
@@ -326,8 +365,11 @@ function TableForm({ mode = "create", allTableData, editData, triggerLabel, ...r
                         withAsterisk
                         label="Table name"
                         placeholder="some_table_name"
-                        disabled={mode === "edit"}
-                        description="Table Name Can not be change after created"
+                        description={
+                            mode === "edit"
+                                ? "Renaming updates every foreign key that points at this table."
+                                : "Lower case and underscores, as it will appear in the generated SQL."
+                        }
                         {...form.getInputProps('tableName')}
                     />
 

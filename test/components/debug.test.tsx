@@ -26,9 +26,9 @@ vi.mock('@mantine/modals', async (importOriginal) => {
 })
 
 vi.mock('../../src/utilis/notificationUtilis', () => ({
-    commonSuccessActions: vi.fn(),
+    notifySuccess: vi.fn(),
+    notifyError: vi.fn(),
     failedDelete: vi.fn(),
-    failedDeleteMessage: vi.fn(),
 }))
 
 vi.mock('../../src/utilis/dataBase/jsonFormat', async (importOriginal) => {
@@ -40,7 +40,7 @@ vi.mock('../../src/utilis/dataBase/jsonFormat', async (importOriginal) => {
 })
 
 import { modals } from '@mantine/modals'
-import { commonSuccessActions } from '../../src/utilis/notificationUtilis'
+import { notifySuccess } from '../../src/utilis/notificationUtilis'
 import { exportJsonFormat } from '../../src/utilis/dataBase/jsonFormat'
 import DeleteAllData from '../../src/components/debug/DeleteAllData'
 import DeleteAllSchemeBtn from '../../src/components/debug/DeleteAllSchemeBtn'
@@ -85,7 +85,7 @@ describe('DeleteAllData', () => {
         confirmCalls[0].onConfirm?.()
 
         expect(useTableStore.getState().tableArray).toEqual([])
-        expect(commonSuccessActions).toHaveBeenCalledTimes(1)
+        expect(notifySuccess).toHaveBeenCalledTimes(1)
     })
 })
 
@@ -102,7 +102,7 @@ describe('DeleteAllSchemeBtn', () => {
         confirmCalls[0].onConfirm?.()
 
         expect(useTemplateStoreStore.getState().templateArray).toEqual([])
-        expect(commonSuccessActions).toHaveBeenCalledTimes(1)
+        expect(notifySuccess).toHaveBeenCalledTimes(1)
     })
 })
 
@@ -116,7 +116,7 @@ describe('ImportTemplateBtn', () => {
         confirmCalls[0].onConfirm?.()
 
         expect(useTableStore.getState().tableArray).toHaveLength(tables().length)
-        expect(commonSuccessActions).toHaveBeenCalledTimes(1)
+        expect(notifySuccess).toHaveBeenCalledTimes(1)
     })
 })
 
@@ -128,7 +128,7 @@ describe('ExportJsonFormat', () => {
 
         expect(exportJsonFormat).toHaveBeenCalledTimes(1)
         expect(vi.mocked(exportJsonFormat).mock.calls[0][0]).toEqual(tables())
-        expect(commonSuccessActions).toHaveBeenCalledTimes(1)
+        expect(notifySuccess).toHaveBeenCalledTimes(1)
     })
 })
 
@@ -197,7 +197,7 @@ describe('SavedSchemeList', () => {
         expect(loaded).not.toBe(useTemplateStoreStore.getState().templateArray[0].data)
         expect(loaded[0]).not.toBe(useTemplateStoreStore.getState().templateArray[0].data[0])
         expect(closeModal).toHaveBeenCalledTimes(1)
-        expect(commonSuccessActions).toHaveBeenCalledTimes(1)
+        expect(notifySuccess).toHaveBeenCalledTimes(1)
     })
 
     test('opens the info modal with the saved date and a read only canvas', () => {
@@ -226,6 +226,6 @@ describe('SavedSchemeList', () => {
         confirmCalls[0].onConfirm?.()
 
         expect(useTemplateStoreStore.getState().templateArray).toEqual([])
-        expect(commonSuccessActions).toHaveBeenCalledTimes(1)
+        expect(notifySuccess).toHaveBeenCalledTimes(1)
     })
 })

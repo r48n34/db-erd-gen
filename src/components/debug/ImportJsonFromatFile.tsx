@@ -1,7 +1,7 @@
 import { FileButton, Tooltip, ActionIcon } from "@mantine/core";
 import { IconFileUpload } from '@tabler/icons-react';;
 import { readJsonFromFile } from "../../utilis/fileUtils";
-import { commonSuccessActions, failedDeleteMessage } from "../../utilis/notificationUtilis";
+import { notifyError, notifySuccess } from "../../utilis/notificationUtilis";
 import { importJsonFormat } from "../../utilis/dataBase/jsonFormat";
 import useTableStore from "../../store/zustandStore";
 import { jsonImportScheme } from "../../interface/inputData";
@@ -38,11 +38,11 @@ function ImportJsonFromatFile({ setLoading, setCloseModal }: ImportJsonFromatFil
             const parsedResult = jsonImportScheme.parse(result);
 
             importTableObj(parsedResult);
-            commonSuccessActions();
+            notifySuccess("Schema imported");
             !!setCloseModal && setCloseModal(false);
         }
         catch (error) {
-            failedDeleteMessage("Fail to import, please check you file format.");
+            notifyError("Import failed", "Please check the JSON format of that file.");
         }
 
         !!setLoading && setLoading(false);

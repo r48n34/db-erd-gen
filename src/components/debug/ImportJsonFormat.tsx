@@ -4,7 +4,7 @@ import { Button, JsonInput, Space, Group, NavLink, LoadingOverlay, Menu } from "
 
 import { importString } from "../../data/testInputData";
 import { importJsonFormat } from "../../utilis/dataBase/jsonFormat";
-import { commonSuccessActions, failedDeleteMessage } from "../../utilis/notificationUtilis";
+import { notifyError, notifySuccess } from "../../utilis/notificationUtilis";
 
 import useTableStore from "../../store/zustandStore";
 import ImportJsonFromatFile from "./ImportJsonFromatFile";
@@ -38,11 +38,11 @@ function ImportJsonModalContent() {
             const parsedResult = jsonImportScheme.parse(result);
             importTableObj(parsedResult);
 
-            commonSuccessActions();
+            notifySuccess("Schema imported");
             modals.closeAll();
         }
         catch (error) {
-            failedDeleteMessage("Fail to import, please check you file format.");
+            notifyError("Import failed", "Please check the JSON format.");
         }
         finally{
             setIsLoading(false);
@@ -52,7 +52,7 @@ function ImportJsonModalContent() {
 
     function importStringToStore() {
         if (!jsonValue) {
-            failedDeleteMessage("Fail to import, the JSON input is empty.");
+            notifyError("Import failed", "The JSON input is empty.");
             return;
         }
 

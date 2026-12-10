@@ -29,3 +29,4 @@ package-lock.json
 # Local tooling scratch space
 .yarn-cache
 scripts-tmp
+/.taste-skill

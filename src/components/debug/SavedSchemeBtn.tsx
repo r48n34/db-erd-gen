@@ -1,53 +1,63 @@
+import { useState } from 'react';
 import { ActionIcon, Button, Group, Modal, NavLink, TextInput, Tooltip } from "@mantine/core";
-import { IconCloudDownload, IconDeviceFloppy, IconFileImport } from '@tabler/icons-react';;
+import { IconCloudDownload, IconDeviceFloppy, IconFileImport } from '@tabler/icons-react';
+import { useHotkeys } from '@mantine/hooks';
 
-import { commonSuccessActions, failedDeleteMessage } from "../../utilis/notificationUtilis";
+import { notifyError, notifySuccess } from "../../utilis/notificationUtilis";
 
 import useTableStore from "../../store/zustandStore";
 import useTemplateStoreStore from "../../store/templateStore";
-import { useState } from "react";
-import { useHotkeys } from "@mantine/hooks";
-    
+import useUiStore from "../../store/uiStore";
+
 interface SavedSchemeProps {
-    types: "btn" | "list"
+    /**
+     * `btn` shows the header action, `list` a nav link, and `dialog` renders only
+     * the modal so the app can host it once and let menus open it.
+     */
+    types: "btn" | "list" | "dialog"
 }
 
-function SavedScheme({ types }: SavedSchemeProps){
+function SavedScheme({ types }: SavedSchemeProps) {
 
-    const [ opened, setOpened ] = useState<boolean>(false);
-    const [ schemeName , setSchemeName ] = useState('project');
+    const [schemeName, setSchemeName] = useState('project');
+
+    // The dialog is owned by the UI store so the File menu and Ctrl+S open the
+    // same single instance instead of mounting a second form.
+    const opened = useUiStore((state) => state.saveSchemeOpen);
+    const openSaveScheme = useUiStore((state) => state.openSaveScheme);
+    const closeSaveScheme = useUiStore((state) => state.closeSaveScheme);
 
     const templateArray = useTemplateStoreStore((state) => state.templateArray);
     const addTemplate = useTemplateStoreStore((state) => state.addTemplate);
     const importTableObj = useTableStore((state) => state.tableArray);
 
-    // Only one instance may react to the shortcut, otherwise Ctrl+S opens two modals
+    // Only the header instance answers the shortcut, so Ctrl+S cannot open two
+    // dialogs when the list variant is mounted as well.
     useHotkeys([
-        ['ctrl+S', () => { types === "btn" && setOpened(true) }],
+        ['ctrl+S', () => { types === "btn" && openSaveScheme() }],
     ]);
 
-    function addCurrentSchemeToTemplateList(){
-        if(!schemeName){
-            failedDeleteMessage("Please input a name.");
+    function addCurrentSchemeToTemplateList() {
+        if (!schemeName) {
+            notifyError("Cannot save the scheme", "Please input a name.");
             return;
         }
 
-        if(templateArray.findIndex( v => v.name === schemeName ) >= 0){
-            failedDeleteMessage("Duplicated name, please input another name.");
+        if (templateArray.findIndex(v => v.name === schemeName) >= 0) {
+            notifyError("Cannot save the scheme", "Duplicated name, please input another name.");
             return;
         }
 
         // Deep copy so later edits of the live tables cannot mutate the saved template
         addTemplate(schemeName, structuredClone(importTableObj));
-        commonSuccessActions();
-        setOpened(false)
+        notifySuccess(`Scheme "${schemeName}" saved`);
+        closeSaveScheme();
     }
-    
-    return (
-        <>
+
+    const dialog = (
         <Modal
             opened={opened}
-            onClose={() => setOpened(false)}
+            onClose={closeSaveScheme}
             title="Save Current Scheme"
         >
             <TextInput
@@ -59,35 +69,42 @@ function SavedScheme({ types }: SavedSchemeProps){
 
             <Group justify="flex-end" mt={16}>
                 <Button
-                    leftSection={<IconDeviceFloppy size={18}/>}
+                    leftSection={<IconDeviceFloppy size={18} />}
                     variant="light"
-                    onClick={ () => addCurrentSchemeToTemplateList() }
+                    onClick={() => addCurrentSchemeToTemplateList()}
                 >
                     Save
                 </Button>
             </Group>
         </Modal>
+    );
 
-        { types === "btn" 
-            ? (
-                <Tooltip label="Save Current Scheme">
-                <ActionIcon onClick={ () => setOpened(true) } variant="light">
-                    <IconCloudDownload size={16}/>
-                </ActionIcon>
-                </Tooltip>
-            )
-            : (
-                <NavLink 
-                    label="Save Current Scheme"
-                    leftSection={<IconFileImport size={16} stroke={1.5} />}
-                    onClick={ () => setOpened(true) }
-                />
-            )
-        }
-       
+    if (types === "dialog") {
+        return dialog;
+    }
 
+    return (
+        <>
+            {dialog}
+
+            {types === "btn"
+                ? (
+                    <Tooltip label="Save Current Scheme">
+                        <ActionIcon onClick={() => openSaveScheme()} variant="light" aria-label="Save Current Scheme">
+                            <IconCloudDownload size={16} />
+                        </ActionIcon>
+                    </Tooltip>
+                )
+                : (
+                    <NavLink
+                        label="Save Current Scheme"
+                        leftSection={<IconFileImport size={16} stroke={1.5} />}
+                        onClick={() => openSaveScheme()}
+                    />
+                )
+            }
         </>
     )
 }
-    
+
 export default SavedScheme

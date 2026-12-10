@@ -8,9 +8,9 @@ vi.mock('@vercel/analytics/react', () => ({
 }))
 
 vi.mock('../../src/utilis/notificationUtilis', () => ({
-    commonSuccessActions: vi.fn(),
+    notifySuccess: vi.fn(),
+    notifyError: vi.fn(),
     failedDelete: vi.fn(),
-    failedDeleteMessage: vi.fn(),
 }))
 
 import MainPage from '../../src/pages/MainPage'
@@ -96,7 +96,15 @@ describe('HomePage', () => {
         renderHome()
 
         expect(document.querySelector('.react-flow')).toBeTruthy()
-        expect(screen.getByText(/Table count:/).textContent).toContain(String(dummySchemeHome.length))
+
+        // Every dummy table is on the canvas, but the editor chrome (table count,
+        // layout tools, empty state) stays out of the hero
+        for (const table of dummySchemeHome) {
+            expect(screen.getAllByText(table.name).length).toBeGreaterThan(0)
+        }
+
+        expect(screen.queryByText(/Table count:/)).toBeNull()
+        expect(screen.queryByRole('button', { name: 'Auto-arrange tables' })).toBeNull()
     })
 
     test('renders the footer year and links', () => {

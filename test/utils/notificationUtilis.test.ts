@@ -7,8 +7,8 @@ vi.mock('@mantine/notifications', () => ({
 import { showNotification } from '@mantine/notifications'
 import {
     failedDelete,
-    failedDeleteMessage,
-    commonSuccessActions,
+    notifyError,
+    notifySuccess,
 } from "../../src/utilis/notificationUtilis"
 
 describe('failedDelete', () => {
@@ -39,25 +39,48 @@ describe('failedDelete', () => {
     })
 })
 
-describe('failedDeleteMessage', () => {
+describe('notifyError', () => {
     test('shows the given message inside a red notification', () => {
-        failedDeleteMessage('Something went wrong')
+        notifyError('Cannot save the table', 'Something went wrong')
 
         expect(showNotification).toHaveBeenCalledWith({
             color: 'red',
-            title: 'Failed to delete',
+            title: 'Cannot save the table',
             message: 'Something went wrong',
+        })
+    })
+
+    test('carries no action when only half of it is provided', () => {
+        notifyError('Title', 'Message', { actionLabel: 'Undo' })
+
+        expect(showNotification).toHaveBeenCalledWith({
+            color: 'red',
+            title: 'Title',
+            message: 'Message',
         })
     })
 })
 
-describe('commonSuccessActions', () => {
-    test('shows the default success notification', () => {
-        commonSuccessActions()
+describe('notifySuccess', () => {
+    test('shows a plain success notification', () => {
+        notifySuccess('Table created')
 
         expect(showNotification).toHaveBeenCalledWith({
             title: 'Success',
-            message: 'Success to perform the actions.',
+            message: 'Table created',
+        })
+    })
+
+    test('attaches the undo action when both halves are given', () => {
+        const onAction = vi.fn()
+
+        notifySuccess('Table deleted', { actionLabel: 'Undo', onAction })
+
+        expect(showNotification).toHaveBeenCalledWith({
+            title: 'Success',
+            message: 'Table deleted',
+            action: 'Undo',
+            onAction,
         })
     })
 })

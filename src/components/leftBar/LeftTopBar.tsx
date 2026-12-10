@@ -17,7 +17,16 @@ function LeftTopBar() {
                 </Badge>
             </Group>
 
-            <TableForm mode={"create"} allTableData={tableArray} triggerLabel="New table" />
+            {/* The only create form that answers the global "new table" request,
+                so the command palette and the tour open exactly one modal. */}
+            <span data-tour="new-table">
+                <TableForm
+                    mode={"create"}
+                    allTableData={tableArray}
+                    triggerLabel="New table"
+                    listenForCreateSignal
+                />
+            </span>
         </Group>
     )
 }

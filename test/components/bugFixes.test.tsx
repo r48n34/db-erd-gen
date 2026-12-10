@@ -16,19 +16,20 @@ vi.mock('@mantine/modals', async (importOriginal) => {
 })
 
 vi.mock('../../src/utilis/notificationUtilis', () => ({
-    commonSuccessActions: vi.fn(),
+    notifySuccess: vi.fn(),
+    notifyError: vi.fn(),
     failedDelete: vi.fn(),
-    failedDeleteMessage: vi.fn(),
 }))
 
 import { modals } from '@mantine/modals'
-import { commonSuccessActions, failedDeleteMessage } from '../../src/utilis/notificationUtilis'
+import { notifyError, notifySuccess } from '../../src/utilis/notificationUtilis'
 import ImportJsonFormat from '../../src/components/debug/ImportJsonFormat'
 import SavedScheme from '../../src/components/debug/SavedSchemeBtn'
 import ColumnTypeList from '../../src/components/dataSample/ColumnTypeList'
 import DataTableNode from '../../src/components/node/DataTableNode'
 import useTableStore from '../../src/store/zustandStore'
 import useTemplateStoreStore from '../../src/store/templateStore'
+import useUiStore from '../../src/store/uiStore'
 import { importString } from '../../src/data/testInputData'
 import { postgresTypeArray, postgresTypeGroup } from '../../src/data/database/postgresType'
 import type { Table } from '../../src/interface/inputData'
@@ -71,9 +72,9 @@ describe('ImportJsonFormat', () => {
         fireEvent.click(within(container).getByRole('button', { name: 'Import' }))
 
         expect(useTableStore.getState().tableArray.length).toBeGreaterThan(0)
-        expect(commonSuccessActions).toHaveBeenCalledTimes(1)
+        expect(notifySuccess).toHaveBeenCalledTimes(1)
         expect(modals.closeAll).toHaveBeenCalledTimes(1)
-        expect(failedDeleteMessage).not.toHaveBeenCalled()
+        expect(notifyError).not.toHaveBeenCalled()
     })
 
     test('reports an empty input instead of failing silently', () => {
@@ -86,7 +87,7 @@ describe('ImportJsonFormat', () => {
         fireEvent.change(textarea, { target: { value: '' } })
         fireEvent.click(within(container).getByRole('button', { name: 'Import' }))
 
-        expect(failedDeleteMessage).toHaveBeenCalledWith('Fail to import, the JSON input is empty.')
+        expect(notifyError).toHaveBeenCalledWith('Import failed', 'The JSON input is empty.')
         expect(useTableStore.getState().tableArray).toEqual([])
     })
 
@@ -100,7 +101,7 @@ describe('ImportJsonFormat', () => {
         fireEvent.change(textarea, { target: { value: 'not json at all' } })
         fireEvent.click(within(container).getByRole('button', { name: 'Import' }))
 
-        expect(failedDeleteMessage).toHaveBeenCalledWith('Fail to import, please check you file format.')
+        expect(notifyError).toHaveBeenCalledWith('Import failed', 'Please check the JSON format.')
         expect(useTableStore.getState().tableArray).toEqual([])
     })
 })
@@ -113,6 +114,9 @@ describe('SavedScheme', () => {
     beforeEach(() => {
         useTableStore.setState({ tableArray: tables(), update: 0, forceUpdate: false })
         useTemplateStoreStore.getState().deleteAllTemplate()
+        // The save dialog is hosted by the UI store, so its open flag must not
+        // leak from one test into the next
+        useUiStore.setState({ saveSchemeOpen: false })
     })
 
     test('ctrl+s does not open the modal from the list instance', () => {
@@ -160,7 +164,7 @@ describe('SavedScheme', () => {
         fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
 
         expect(useTemplateStoreStore.getState().templateArray).toHaveLength(1)
-        expect(failedDeleteMessage).toHaveBeenCalledWith('Duplicated name, please input another name.')
+        expect(notifyError).toHaveBeenCalledWith('Cannot save the scheme', 'Duplicated name, please input another name.')
     })
 
     test('refuses an empty name', async () => {
@@ -173,7 +177,7 @@ describe('SavedScheme', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
         expect(useTemplateStoreStore.getState().templateArray).toHaveLength(0)
-        expect(failedDeleteMessage).toHaveBeenCalledWith('Please input a name.')
+        expect(notifyError).toHaveBeenCalledWith('Cannot save the scheme', 'Please input a name.')
     })
 })
 

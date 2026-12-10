@@ -2,7 +2,7 @@ import { Menu, NavLink, Text } from '@mantine/core';
 import { openConfirmModal } from '@mantine/modals';
 
 import { IconFile, IconTableExport } from '@tabler/icons-react';
-import { commonSuccessActions } from '../../utilis/notificationUtilis';
+import { notifySuccess } from '../../utilis/notificationUtilis';
 
 import useTableStore from "../../store/zustandStore";
 
@@ -25,7 +25,10 @@ function DeleteAllData({ showsFormat = "NavLink" }: DeleteAllDataProps) {
         onCancel: () => {},
         onConfirm: () => {
             deleteAllRecord()
-            commonSuccessActions();
+            notifySuccess("All tables deleted", {
+                actionLabel: "Undo",
+                onAction: () => useTableStore.getState().undo(),
+            });
         },
     });
 

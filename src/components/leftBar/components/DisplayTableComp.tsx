@@ -6,6 +6,7 @@ import {
 import { IconDatabaseOff, IconLink, IconSearch } from '@tabler/icons-react';
 
 import DeleteTableBtn from './DeleteTableBtn';
+import DuplicateTableBtn from './DuplicateTableBtn';
 import TableForm from './TableForm';
 import useTableStore from '../../../store/zustandStore';
 import LeftTopBar from '../LeftTopBar';
@@ -25,7 +26,7 @@ function DisplayTableComp() {
     }, [tableArray, query]);
 
     return (
-        <Box style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+        <Box style={{ height: '100%', display: 'flex', flexDirection: 'column' }} data-tour="table-list">
             <LeftTopBar />
 
             <Box px="sm" pb="xs">
@@ -56,7 +57,11 @@ function DisplayTableComp() {
                         <Text size="xs" c="dimmed" ta="center">
                             Create your first table to start designing the schema.
                         </Text>
-                        <TableForm mode="create" allTableData={tableArray} triggerLabel="Create table" />
+                        <TableForm
+                            mode="create"
+                            allTableData={tableArray}
+                            triggerLabel="Create table"
+                        />
                     </Stack>
                 )}
 
@@ -139,7 +144,10 @@ function DisplayTableComp() {
                                     </Stack>
 
                                     <Group justify="space-between" mt="md">
-                                        <DeleteTableBtn tableName={v.name} />
+                                        <Group gap="xs">
+                                            <DeleteTableBtn tableName={v.name} />
+                                            <DuplicateTableBtn tableName={v.name} />
+                                        </Group>
 
                                         <Group gap="xs">
                                             <TableDataCRUD dataTable={v} />

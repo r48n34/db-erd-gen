@@ -3,7 +3,7 @@ import { openConfirmModal } from "@mantine/modals";
 import { IconFile, IconTableOff } from '@tabler/icons-react';;
 
 import useTemplateStoreStore from "../../store/templateStore";
-import { commonSuccessActions } from "../../utilis/notificationUtilis";
+import { notifySuccess } from "../../utilis/notificationUtilis";
 
 interface DeleteAllSchemeBtnProps {
     showsFormat: "Menu" | "NavLink"
@@ -24,7 +24,7 @@ function DeleteAllSchemeBtn({ showsFormat = "NavLink" }: DeleteAllSchemeBtnProps
         onCancel: () => {},
         onConfirm: () => {
             deleteAllTemplate()
-            commonSuccessActions();
+            notifySuccess("All saved schemes deleted");
         },
     });
 

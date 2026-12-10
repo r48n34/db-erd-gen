@@ -3,6 +3,8 @@ import { Handle, Position } from '@xyflow/react';
 import { Box, Group, Paper, Text, Tooltip } from '@mantine/core';
 import { Table } from '../../interface/inputData';
 import TableForm from '../leftBar/components/TableForm';
+import NodeActionsMenu from './NodeActionsMenu';
+import { useCanvasInteractive } from '../canvas/CanvasInteractiveContext';
 import useTableStore from '../../store/zustandStore';
 import classes from '../../styles/DataTableNode.module.css';
 import { getHandleTop, getNodeHeight, NODE_HEADER_HEIGHT, NODE_ROW_HEIGHT, NODE_WIDTH } from './nodeLayout';
@@ -14,6 +16,8 @@ type DataTableNodeProps = {
 function DataTableNode({ data }: DataTableNodeProps) {
 
     const tableArray = useTableStore((state) => state.tableArray);
+    // Read-only canvases (home page, saved-scheme preview) hide the table actions
+    const editable = useCanvasInteractive();
 
     // Every node subscribes to the store, so an unrelated table update re-renders
     // all of them. Memoising the rows keeps their element identity stable, which
@@ -90,14 +94,18 @@ function DataTableNode({ data }: DataTableNodeProps) {
                     </Text>
                 </Tooltip>
 
-                <TableForm
-                    mode={'edit'}
-                    editData={data}
-                    allTableData={tableArray}
-                    variant="subtle"
-                    color="gray"
-                    size="sm"
-                />
+                <Group gap={2} wrap="nowrap">
+                    <TableForm
+                        mode={'edit'}
+                        editData={data}
+                        allTableData={tableArray}
+                        variant="subtle"
+                        color="gray"
+                        size="sm"
+                    />
+
+                    {editable && <NodeActionsMenu tableName={data.name} />}
+                </Group>
             </Group>
 
             <Box>

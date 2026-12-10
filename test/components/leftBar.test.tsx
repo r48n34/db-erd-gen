@@ -24,12 +24,12 @@ vi.mock('@mantine/modals', async (importOriginal) => {
 })
 
 vi.mock('../../src/utilis/notificationUtilis', () => ({
-    commonSuccessActions: vi.fn(),
+    notifySuccess: vi.fn(),
+    notifyError: vi.fn(),
     failedDelete: vi.fn(),
-    failedDeleteMessage: vi.fn(),
 }))
 
-import { commonSuccessActions, failedDeleteMessage } from '../../src/utilis/notificationUtilis'
+import { notifyError, notifySuccess } from '../../src/utilis/notificationUtilis'
 import DeleteTableBtn from '../../src/components/leftBar/components/DeleteTableBtn'
 import ReloadButton from '../../src/components/leftBar/components/ReloadButton'
 import TableForm from '../../src/components/leftBar/components/TableForm'
@@ -72,7 +72,9 @@ describe('DeleteTableBtn', () => {
         confirmCalls[0].onConfirm?.()
 
         expect(useTableStore.getState().tableArray.map(v => v.name)).toEqual(['users'])
-        expect(commonSuccessActions).toHaveBeenCalledTimes(1)
+        expect(notifySuccess).toHaveBeenCalledTimes(1)
+        // the toast offers to put the table back
+        expect(vi.mocked(notifySuccess).mock.calls[0][1]).toMatchObject({ actionLabel: 'Undo' })
     })
 
     test('keeps the table and the toast quiet when the store refuses the deletion', () => {
@@ -82,7 +84,7 @@ describe('DeleteTableBtn', () => {
         confirmCalls[0].onConfirm?.()
 
         expect(useTableStore.getState().tableArray.map(v => v.name)).toEqual(['users', 'blog_content'])
-        expect(commonSuccessActions).not.toHaveBeenCalled()
+        expect(notifySuccess).not.toHaveBeenCalled()
     })
 })
 
@@ -191,7 +193,7 @@ describe('TableForm create mode', () => {
         expect(created?.columns).toEqual([
             expect.objectContaining({ name: 'id', dataType: 'serial', isPrimaryKey: true }),
         ])
-        expect(commonSuccessActions).toHaveBeenCalledTimes(1)
+        expect(notifySuccess).toHaveBeenCalledTimes(1)
     })
 
     test('rejects a table name that already exists after normalisation', async () => {
@@ -200,7 +202,10 @@ describe('TableForm create mode', () => {
         fireEvent.change(await screen.findByPlaceholderText('some_table_name'), { target: { value: 'USERS' } })
         fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }))
 
-        expect(failedDeleteMessage).toHaveBeenCalledWith('Table name already exist')
+        expect(notifyError).toHaveBeenCalledWith(
+            'Cannot create the table',
+            'A table named "users" already exists.'
+        )
         expect(useTableStore.getState().tableArray.map(v => v.name)).toEqual(['users', 'blog_content'])
     })
 
@@ -216,7 +221,7 @@ describe('TableForm create mode', () => {
 
         fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }))
 
-        expect(failedDeleteMessage).toHaveBeenCalledWith('Duplicated column name')
+        expect(notifyError).toHaveBeenCalledWith('Cannot save the table', 'Duplicated column name')
         expect(useTableStore.getState().tableArray.map(v => v.name)).toEqual(['users', 'blog_content'])
     })
 
@@ -233,7 +238,7 @@ describe('TableForm create mode', () => {
 
         fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }))
 
-        expect(failedDeleteMessage).toHaveBeenCalled()
+        expect(notifyError).toHaveBeenCalled()
         expect(useTableStore.getState().tableArray.map(v => v.name)).toEqual(['users', 'blog_content'])
     })
 
@@ -260,7 +265,7 @@ describe('TableForm create mode', () => {
 describe('TableForm edit mode', () => {
     const users = (): Table => tables().find(v => v.name === 'users') as Table
 
-    test('prefills the form from the edited table', async () => {
+    test('prefills the form from the edited table, with the name editable', async () => {
         renderWithProviders(<TableForm mode="edit" allTableData={tables()} editData={users()} />)
 
         fireEvent.click(screen.getByRole('button'))
@@ -268,8 +273,45 @@ describe('TableForm edit mode', () => {
         const tableName = (await screen.findByPlaceholderText('some_table_name')) as HTMLInputElement
 
         expect(tableName.value).toBe('users')
-        expect(tableName.disabled).toBe(true)
+        // Renaming is supported now that the store re-points the foreign keys
+        expect(tableName.disabled).toBe(false)
         expect(screen.getByText('Edit table')).toBeTruthy()
+    })
+
+    test('renames the table and re-points the foreign key that references it', async () => {
+        renderWithProviders(<TableForm mode="edit" allTableData={tables()} editData={users()} />)
+
+        fireEvent.click(screen.getByRole('button'))
+
+        const tableName = (await screen.findByPlaceholderText('some_table_name')) as HTMLInputElement
+        fireEvent.change(tableName, { target: { value: 'accounts' } })
+        fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }))
+
+        const state = useTableStore.getState()
+
+        expect(state.tableArray.map(v => v.name)).toEqual(['accounts', 'blog_content'])
+
+        const blogContent = state.tableArray.find(v => v.name === 'blog_content')
+        const fk = blogContent?.columns.find(v => v.name === 'users_id')
+
+        expect(fk?.foreignTo).toEqual({ name: 'accounts', column: 'id' })
+        expect(notifySuccess).toHaveBeenCalledWith('Table renamed to "accounts"')
+    })
+
+    test('refuses to rename a table onto an existing name', async () => {
+        renderWithProviders(<TableForm mode="edit" allTableData={tables()} editData={users()} />)
+
+        fireEvent.click(screen.getByRole('button'))
+
+        const tableName = (await screen.findByPlaceholderText('some_table_name')) as HTMLInputElement
+        fireEvent.change(tableName, { target: { value: 'blog_content' } })
+        fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }))
+
+        expect(useTableStore.getState().tableArray.map(v => v.name)).toEqual(['users', 'blog_content'])
+        expect(notifyError).toHaveBeenCalledWith(
+            'Rename failed',
+            'A table named "blog_content" already exists.'
+        )
     })
 
     test('writes the edited columns back into the store', async () => {

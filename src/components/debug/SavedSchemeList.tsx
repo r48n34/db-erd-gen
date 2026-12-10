@@ -5,7 +5,7 @@ import { IconListDetails, IconCloudDownload, IconTrashOff, IconInfoCircle } from
 
 import useTemplateStoreStore, { TemplateStoreData } from "../../store/templateStore";
 import useTableStore from "../../store/zustandStore";
-import { commonSuccessActions } from "../../utilis/notificationUtilis";
+import { notifySuccess } from "../../utilis/notificationUtilis";
 import ERTableComp from "../ERTableComp";
 
 interface SavedSchemeListProps {
@@ -29,7 +29,7 @@ function SavedSchemeList({ closeModal }: SavedSchemeListProps) {
         onCancel: () => { },
         onConfirm: () => {
             deleteOneTemplate(schemeName);
-            commonSuccessActions();
+            notifySuccess(`Scheme "${schemeName}" deleted`);
         },
     });
 
@@ -45,7 +45,8 @@ function SavedSchemeList({ closeModal }: SavedSchemeListProps) {
                     {contentData.addedDate ?? "N/A"}
                 </Text>
                 <div style={{ height: "80vh", width: "100%" }}>
-                    <ERTableComp tableArray={contentData.data} />
+                    {/* A saved scheme is a snapshot: the preview is read only */}
+                    <ERTableComp tableArray={contentData.data} readOnly />
                 </div>
             </>
         ),
@@ -104,7 +105,7 @@ function SavedSchemeList({ closeModal }: SavedSchemeListProps) {
                                             // Deep copy so the loaded scheme does not alias the stored template
                                             importTableObj(structuredClone(v.data));
                                             !!closeModal && closeModal()
-                                            commonSuccessActions();
+                                            notifySuccess(`Scheme "${v.name}" loaded`);
                                         }}
                                     >
                                         <IconCloudDownload size={16} />

@@ -1,12 +1,21 @@
+import { useEffect } from 'react';
 import Split from '@uiw/react-split';
 import useTableStore from '../store/zustandStore';
+import useUiStore from '../store/uiStore';
 
 import ERTableComp from '../components/ERTableComp';
 import NavBar from '../components/common/NavBar';
 import LeftNavBar from '../components/leftBar/components/LeftNavBar';
+import CommandPalette from '../components/command/CommandPalette';
+import ShortcutsModal from '../components/command/ShortcutsModal';
+import TemplateGallery from '../components/templates/TemplateGallery';
+import WelcomeModal from '../components/onboarding/WelcomeModal';
+import Tour from '../components/onboarding/Tour';
+import SavedScheme from '../components/debug/SavedSchemeBtn';
 
 import { useHotkeys } from '@mantine/hooks';
 import { AppShell, Box, LoadingOverlay, useMantineColorScheme } from '@mantine/core';
+import { canUseGlobalHistory } from '../utilis/keyboardUtils';
 
 /** Shared with the canvas and the sidebar so no pane hard codes a viewport height. */
 export const HEADER_HEIGHT = 56;
@@ -16,11 +25,39 @@ function MainPage() {
     const forceUpdate = useTableStore((state) => state.forceUpdate);
     const tableArray = useTableStore((state) => state.tableArray);
     const updateTablePositions = useTableStore((state) => state.updateTablePositions);
+    const undo = useTableStore((state) => state.undo);
+    const redo = useTableStore((state) => state.redo);
+
+    const openPalette = useUiStore((state) => state.openPalette);
+    const openShortcuts = useUiStore((state) => state.openShortcuts);
+    const requestCreateTable = useUiStore((state) => state.requestCreateTable);
+    const openSaveScheme = useUiStore((state) => state.openSaveScheme);
 
     const { toggleColorScheme } = useMantineColorScheme();
 
+    // The save indicator needs to know when the persisted schema has been read
+    // back, otherwise it claims "saved" before the first paint.
+    useEffect(() => {
+        if (useTableStore.persist.hasHydrated()) {
+            useTableStore.getState().setHydrated();
+        }
+
+        return useTableStore.persist.onFinishHydration(() => {
+            useTableStore.getState().setHydrated();
+        });
+    }, []);
+
     useHotkeys([
         ['mod+J', () => toggleColorScheme()],
+        ['mod+K', () => openPalette()],
+        ['mod+T', () => requestCreateTable()],
+        ['mod+S', () => openSaveScheme()],
+        ['shift+/', () => openShortcuts()],
+        // Undo and redo are suppressed while a text field or a dialog owns the
+        // keystroke; undoing then would mutate schema the overlay is editing.
+        ['mod+Z', () => canUseGlobalHistory() && undo()],
+        ['mod+shift+Z', () => canUseGlobalHistory() && redo()],
+        ['mod+Y', () => canUseGlobalHistory() && redo()],
     ]);
 
     return (
@@ -58,6 +95,16 @@ function MainPage() {
                         </Box>
                     </Split>
                 </Box>
+
+                {/* Overlay hosts. They own no visible trigger, so mounting them once
+                    here lets the palette, the menus and the shortcuts open the same
+                    single instance of each dialog. */}
+                <CommandPalette />
+                <ShortcutsModal />
+                <TemplateGallery />
+                <WelcomeModal />
+                <Tour />
+                <SavedScheme types="dialog" />
             </AppShell.Main>
         </AppShell>
     )
