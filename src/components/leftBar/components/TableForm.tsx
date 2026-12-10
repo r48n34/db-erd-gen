@@ -1,20 +1,26 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Column, Table } from "../../../interface/inputData";
 
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
 import { useForm } from '@mantine/form';
-import { Tooltip, ActionIcon, Modal, Group, Button, TextInput, Grid, Switch, Select, Center } from "@mantine/core";
+import {
+    Tooltip, ActionIcon, Modal, Group, Button, TextInput, Switch, Select, Center,
+    Box, Input, ScrollArea, Text
+} from "@mantine/core";
 
 import { IconSquarePlus, IconEdit, IconTrash, IconDeviceFloppy, IconGripVertical, IconRefresh } from '@tabler/icons-react';
 import useTableStore from "../../../store/zustandStore";
 
 import { uuidGen } from "../../../utilis/uuidGen";
-import { commonSuccessActions, failedDeleteMessage } from "../../../utilis/notificationUtilis";
+import { notifyError, notifySuccess } from "../../../utilis/notificationUtilis";
+import { normalizeName } from "../../../utilis/nameUtils";
+import useUiStore from "../../../store/uiStore";
 
 import { groupedPostgresTypeArray } from "../../../data/database/postgresType";
 import ColumnTypeList from "../../dataSample/ColumnTypeList";
 import useSettingStoreStore, { SettingData } from "../../../store/settingStore";
+import classes from "../../../styles/TableForm.module.css";
 
 
 interface FormColumns {
@@ -81,13 +87,37 @@ type TableFormProps = {
     mode: "create" | "edit"
     allTableData: Table[]
     editData?: Table // Optional if creating table 
+    /** Renders a labelled button instead of the default icon-only trigger */
+    triggerLabel?: string
+    /** Opens itself when a global "new table" request is raised (palette, tour) */
+    listenForCreateSignal?: boolean
 
-    [x:string]: any; // For ActionIcon
+    [x: string]: any; // For ActionIcon / Button
 };
 
-function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFormProps) {
+function TableForm({ mode = "create", allTableData, editData, triggerLabel, listenForCreateSignal, ...rest }: TableFormProps) {
 
     const [opened, setOpened] = useState<boolean>(false);
+
+    const createTableSignal = useUiStore((state) => state.createTableSignal);
+
+    // A creation request can come from the command palette or the tour, neither of
+    // which owns this modal. Only the sidebar instance listens, otherwise every
+    // mounted create form would open at once.
+    const lastCreateSignal = useRef<number>(createTableSignal);
+
+    useEffect(() => {
+        if (!listenForCreateSignal) {
+            return;
+        }
+
+        if (createTableSignal === lastCreateSignal.current) {
+            return;
+        }
+
+        lastCreateSignal.current = createTableSignal;
+        setOpened(true);
+    }, [createTableSignal, listenForCreateSignal]);
 
     const addTableObjStore = useTableStore((state) => state.addTableObj);
     const forceUpdateToggle = useTableStore((state) => state.forceUpdateToggle);
@@ -95,8 +125,15 @@ function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFo
 
     const generalSettings = useSettingStoreStore((state) => state.settings);
 
+    // initDataGenerator mints a uuid for every column without an id, so calling
+    // it on each render allocated and threw away a full column list per render.
+    const formInitialValues = useMemo(
+        () => initDataGenerator(mode, editData),
+        [mode, editData]
+    );
+
     const form = useForm({
-        initialValues: initDataGenerator(mode, editData),
+        initialValues: formInitialValues,
         validate: {
             tableName: (v) => (v.length <= 1 ? "Table name should be larger than one" : null),
             columns: {
@@ -106,122 +143,111 @@ function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFo
     });
 
     useEffect(() => {
-        form.setValues(
-            initDataGenerator(mode, editData)
-        )
-    }, [editData])
+        // Keep the reset snapshot in sync, otherwise reset() restores mount-time values
+        form.setInitialValues(formInitialValues);
+        form.setValues(formInitialValues);
+    }, [formInitialValues])
 
     const tablesField = form.values.columns.map((v, index) => (
         <Draggable key={"col_" + v.id} index={index} draggableId={"col_" + v.id}>
-            {(provided) => (
-                <Grid ref={provided.innerRef} {...provided.draggableProps}>
-                    <Grid.Col span={{ base: 1, md: 1 }}>
-                        <Group mt={26}>
-                            <Center {...provided.dragHandleProps}>
-                                <IconGripVertical size="1.2rem" />
-                            </Center>
+            {(provided, snapshot) => (
+                <Box
+                    ref={provided.innerRef}
+                    {...provided.draggableProps}
+                    className={`${classes.row} ${snapshot.isDragging ? classes.rowDragging : ""}`}
+                >
+                    <Box className={classes.controls}>
+                        <Center className={classes.grip} {...provided.dragHandleProps}>
+                            <IconGripVertical size="1.2rem" />
+                        </Center>
 
-                            <Tooltip label="Delete column">
-                                <ActionIcon
-                                    variant="light"
+                        <Tooltip label="Delete column">
+                            <ActionIcon
+                                variant="subtle"
+                                color="red"
+                                onClick={() => form.removeListItem('columns', index)}
+                            >
+                                <IconTrash size={16} />
+                            </ActionIcon>
+                        </Tooltip>
+                    </Box>
 
-                                    color="red"
-                                    onClick={() => form.removeListItem('columns', index)}
-                                >
-                                    <IconTrash size={16} />
-                                </ActionIcon>
-                            </Tooltip>
-                        </Group>
-                    </Grid.Col>
+                    <TextInput
+                        withAsterisk
+                        label="Column name"
+                        placeholder="id"
+                        {...form.getInputProps(`columns.${index}.name`)}
+                    />
 
-                    <Grid.Col span={{ base: 2, md: 2 }}>
-                        <TextInput
-                            withAsterisk
-                            label="Column name"
-                            placeholder="id"
-                            {...form.getInputProps(`columns.${index}.name`)}
-                        />
-                    </Grid.Col>
+                    <Select
+                        label={<div style={{ display: "inline-block" }}><ColumnTypeList /></div>}
+                        placeholder="integer"
+                        withAsterisk
+                        searchable
+                        data={groupedPostgresTypeArray}
+                        {...form.getInputProps(`columns.${index}.dataType`)}
+                    />
 
-                    <Grid.Col span={{ base: 2, md: 2 }}>
-                        <Select
-                            label={<div style={{ display: "inline-block" }}><ColumnTypeList /></div>}
-                            placeholder="integer"
-                            withAsterisk
-                            searchable
-                            data={groupedPostgresTypeArray}
-                            {...form.getInputProps(`columns.${index}.dataType`)}
-                        />
-                    </Grid.Col>
-
-                    <Grid.Col span={{ base: 3, md: 3 }}>
-                        <Group mt={12}>
+                    <Box>
+                        <Input.Label>Constraints</Input.Label>
+                        {/* Order and count of the switches are relied upon by the tests */}
+                        <Box className={classes.flags}>
                             <Switch
-                                mt={10}
                                 label="PK" size="xs"
                                 {...form.getInputProps(`columns.${index}.isPrimaryKey`, { type: 'checkbox' })}
                             />
 
                             <Switch
-                                mt={10}
                                 label="FK" size="xs"
                                 disabled={allTableData.length <= 1 && mode === "edit"}
                                 {...form.getInputProps(`columns.${index}.isForeignKey`, { type: 'checkbox' })}
                             />
-                        </Group>
 
-                        <Group>
                             <Switch
-                                mt={10}
                                 label="Unique" size="xs"
                                 {...form.getInputProps(`columns.${index}.unique`, { type: 'checkbox' })}
                             />
 
                             <Switch
-                                mt={10}
                                 label="Not Null" size="xs"
                                 {...form.getInputProps(`columns.${index}.notNull`, { type: 'checkbox' })}
                             />
-                        </Group>
-                    </Grid.Col>
+                        </Box>
+                    </Box>
 
                     {form.values.columns[index].isForeignKey
                         ? (
                             <>
-                                <Grid.Col span={{ base: 2, md: 2 }}>
-                                    <Select
-                                        label="FK Table name"
-                                        placeholder="name"
-                                        withAsterisk
-                                        disabled={allTableData.length <= 1 && mode === "edit"}
-                                        data={
-                                            Array.isArray(allTableData)
-                                                ? allTableData.map(v => ({ value: v.name, label: v.name, disabled: v.name === form.values.tableName }))
-                                                : []
-                                        }
-                                        {...form.getInputProps(`columns.${index}.foreignTo.name`)}
-                                    />
-                                </Grid.Col>
+                                <Select
+                                    label="FK Table name"
+                                    placeholder="name"
+                                    withAsterisk
+                                    disabled={allTableData.length <= 1 && mode === "edit"}
+                                    data={
+                                        Array.isArray(allTableData)
+                                            ? allTableData.map(v => ({ value: v.name, label: v.name, disabled: v.name === form.values.tableName }))
+                                            : []
+                                    }
+                                    {...form.getInputProps(`columns.${index}.foreignTo.name`)}
+                                />
 
-                                <Grid.Col span={{ base: 2, md: 2 }}>
-                                    <Select
-                                        label="FK Column"
-                                        placeholder="id"
-                                        withAsterisk
-                                        disabled={!form.values.columns[index].foreignTo!.name}
-                                        data={
-                                            form.values.columns[index].foreignTo!.name
-                                                ? allTableData.filter(v => v.name === form.values.columns[index].foreignTo!.name)[0].columns.map(v => v.name)
-                                                : []
-                                        }
-                                        {...form.getInputProps(`columns.${index}.foreignTo.column`)}
-                                    />
-                                </Grid.Col>
+                                <Select
+                                    label="FK Column"
+                                    placeholder="id"
+                                    withAsterisk
+                                    disabled={!form.values.columns[index].foreignTo!.name}
+                                    data={
+                                        form.values.columns[index].foreignTo!.name
+                                            ? (allTableData.find(v => v.name === form.values.columns[index].foreignTo!.name)?.columns ?? []).map(v => v.name)
+                                            : []
+                                    }
+                                    {...form.getInputProps(`columns.${index}.foreignTo.column`)}
+                                />
                             </>)
-                        : (<Grid.Col span={{ base: 3, md: 3 }}><></></Grid.Col>)
+                        : (<><Box /><Box /></>)
                     }
 
-                </Grid>
+                </Box>
             )}
         </Draggable>
 
@@ -233,28 +259,31 @@ function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFo
 
             // Empty table name
             if (values.columns.length === 0) {
-                failedDeleteMessage("Table can not be empty.")
+                notifyError("Cannot save the table", "A table needs at least one column.")
                 return
             }
 
             // PK more than one
             if (values.columns.filter(v => v.isPrimaryKey).length >= 2) {
-                failedDeleteMessage("More than one PK exist, please remove it.")
+                notifyError("Cannot save the table", "More than one PK exist, please remove it.")
                 return
             }
 
-            // Duplicated column name
-            if (Array.from(new Set(values.columns.map(v => v.name))).length !== values.columns.length) {
-                failedDeleteMessage("Duplicated column name")
+            // Duplicated column name (compared after normalisation, which is what gets stored)
+            const normalizedColumnNames = values.columns.map(v => normalizeName(v.name));
+            if (Array.from(new Set(normalizedColumnNames)).length !== values.columns.length) {
+                notifyError("Cannot save the table", "Duplicated column name")
                 return
             }
+
+            const normalizedTableName = normalizeName(values.tableName);
 
             const storeObj = {
-                name: values.tableName.trim().toLowerCase().split(" ").join("_"),
+                name: normalizedTableName,
                 columns: values.columns.map(v => {
                     let baseObj = {
                         id: v.id,
-                        name: v.name.trim().toLowerCase().split(" ").join("_"),
+                        name: normalizeName(v.name),
                         dataType: v.dataType,
                         unique: v.unique,
                         isPrimaryKey: v.isPrimaryKey
@@ -276,21 +305,42 @@ function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFo
             // Create table
             if (mode === "create") {
 
-                // Table name already exist
-                if (allTableData.map(v => v.name).indexOf(values.tableName) >= 0) {
-                    failedDeleteMessage("Table name already exist")
+                // Table name already exist (compared after normalisation, which is what gets stored)
+                if (allTableData.some(v => v.name === normalizedTableName)) {
+                    notifyError("Cannot create the table", `A table named "${normalizedTableName}" already exists.`)
                     return
                 }
 
                 addTableObjStore(storeObj);
+
+                notifySuccess(`Table "${normalizedTableName}" created`, {
+                    actionLabel: "Undo",
+                    onAction: () => useTableStore.getState().undo(),
+                });
             }
             else if (mode === "edit") { // Edit table
-                updateTableObj(storeObj);
+                // The form is prefilled with the stored name, so a different name on
+                // submit means the table is being renamed. The store re-points every
+                // foreign key and refuses a name that is already taken.
+                const previousName = editData?.name;
+
+                // The store refuses the update when a still referenced column would be
+                // dropped; in that case the modal stays open and the store already
+                // reported why, so no success toast is shown.
+                if (!updateTableObj(storeObj, previousName)) {
+                    return
+                }
+
                 forceUpdateToggle();
+
+                notifySuccess(
+                    previousName && previousName !== normalizedTableName
+                        ? `Table renamed to "${normalizedTableName}"`
+                        : `Table "${normalizedTableName}" updated`
+                );
             }
 
             setOpened(false);
-            commonSuccessActions();
 
             form.reset()
 
@@ -303,10 +353,11 @@ function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFo
     return (
         <>
             <Modal
-                size="95%"
+                size="min(1180px, 96vw)"
                 opened={opened}
                 onClose={() => setOpened(false)}
                 title={mode === "create" ? "Create table" : "Edit table"}
+                scrollAreaComponent={ScrollArea.Autosize}
             >
                 <form onSubmit={form.onSubmit((values) => handleSubmit(values))}>
 
@@ -314,26 +365,23 @@ function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFo
                         withAsterisk
                         label="Table name"
                         placeholder="some_table_name"
-                        disabled={mode === "edit"}
-                        description="Table Name Can not be change after created"
+                        description={
+                            mode === "edit"
+                                ? "Renaming updates every foreign key that points at this table."
+                                : "Lower case and underscores, as it will appear in the generated SQL."
+                        }
                         {...form.getInputProps('tableName')}
                     />
 
-                    <Group justify="space-between" mt="lg" mb={12}>
-                        <Group justify="center">
-                            <Tooltip label="Reset to changes state">
-                                <Button
-                                    onClick={() => form.reset()}
-                                    variant="light"
-                                    leftSection={<IconRefresh size={16} />}
-                                >
-                                    Reset all
-                                </Button>
-                            </Tooltip>
-                        </Group>
+                    <Group justify="space-between" mt="lg" mb="sm">
+                        <Text size="sm" fw={500}>
+                            Columns
+                        </Text>
 
                         <Button
                             variant="light"
+                            size="xs"
+                            leftSection={<IconSquarePlus size={16} />}
                             onClick={() =>
                                 form.insertListItem(
                                     'columns',
@@ -357,7 +405,6 @@ function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFo
                         </Button>
                     </Group>
 
-
                     <DragDropContext
                         onDragEnd={({ destination, source }) =>
                             destination?.index !== undefined && form.reorderListItem('columns', { from: source.index, to: destination.index })
@@ -365,7 +412,7 @@ function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFo
                     >
                         <Droppable droppableId="dnd-list" direction="vertical">
                             {(provided) => (
-                                <div {...provided.droppableProps} ref={provided.innerRef}>
+                                <div {...provided.droppableProps} ref={provided.innerRef} className={classes.rows}>
                                     {tablesField}
                                     {provided.placeholder}
                                 </div>
@@ -373,23 +420,54 @@ function TableForm({ mode = "create", allTableData, editData, ...rest }: TableFo
                         </Droppable>
                     </DragDropContext>
 
+                    <Box className={classes.footer}>
+                        <Group justify="space-between">
+                            <Tooltip label="Reset to changes state">
+                                <Button
+                                    onClick={() => form.reset()}
+                                    variant="subtle"
+                                    color="gray"
+                                    leftSection={<IconRefresh size={16} />}
+                                >
+                                    Reset all
+                                </Button>
+                            </Tooltip>
 
-                    <Group justify="flex-end" mt="md">
-                        <Button type="submit" leftSection={<IconDeviceFloppy size={18} />} variant="light">
-                            Save Changes
-                        </Button>
-                    </Group>
+                            <Group gap="sm">
+                                <Button variant="default" onClick={() => setOpened(false)}>
+                                    Cancel
+                                </Button>
+                                <Button type="submit" leftSection={<IconDeviceFloppy size={18} />}>
+                                    Save Changes
+                                </Button>
+                            </Group>
+                        </Group>
+                    </Box>
 
                 </form>
             </Modal>
 
-            <Group justify="center">
-                <Tooltip label={mode === "create" ? "Add table" : "Edit table"}>
-                    <ActionIcon variant="light" onClick={() => setOpened(true)} size="md" {...rest}>
-                        {mode === "create" ? <IconSquarePlus size={20} /> : <IconEdit size={18} />}
-                    </ActionIcon>
-                </Tooltip>
-            </Group>
+            {triggerLabel
+                ? (
+                    <Button
+                        size="xs"
+                        leftSection={mode === "create" ? <IconSquarePlus size={16} /> : <IconEdit size={16} />}
+                        onClick={() => setOpened(true)}
+                        {...rest}
+                    >
+                        {triggerLabel}
+                    </Button>
+                )
+                : (
+                    <Group justify="center">
+                        <Tooltip label={mode === "create" ? "Add table" : "Edit table"}>
+                            <ActionIcon variant="light" onClick={() => setOpened(true)} size="md" {...rest}>
+                                {mode === "create" ? <IconSquarePlus size={20} /> : <IconEdit size={18} />}
+                            </ActionIcon>
+                        </Tooltip>
+                    </Group>
+                )
+            }
         </>
     );
 }

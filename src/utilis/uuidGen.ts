@@ -13,7 +13,7 @@ export function uuidGen(len: number = 32): string {
 
 		uuid[i] = (i === 8 || i === 13 || i === 18 || i === 23) 
 			? "-" 
-			: hashTable[Math.ceil(Math.random() * hashTable.length - 1)]
+			: hashTable[Math.floor(Math.random() * hashTable.length)]
 		
 	}
 

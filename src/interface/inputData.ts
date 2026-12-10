@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const RELATIONSHIP = ["one-to-one" , "one-to-many" , "many-to-one" , "many-to-many"] as const
-export type Relationship = keyof typeof RELATIONSHIP
+export type Relationship = (typeof RELATIONSHIP)[number]
 
 export const foreignToObjScheme = z.object({
     name: z.string(),
@@ -30,7 +30,44 @@ export const tableDataScheme = z.object({
     position: z.optional(tablePositionScheme)
 })
 
-export const jsonImportScheme = z.array(tableDataScheme);
+/**
+ * Table and column names are used as node ids, map keys and foreign keys, so a
+ * duplicate is not a cosmetic problem: the generators keep only the first table
+ * of a name while React Flow receives two nodes with the same id.
+ */
+export const duplicatedNameIssues = (tables: { name: string; columns: { name: string }[] }[]) => {
+    const issues: { path: (string | number)[]; message: string }[] = [];
+    const seenTableNames = new Set<string>();
+
+    tables.forEach((table, tableIndex) => {
+        if (seenTableNames.has(table.name)) {
+            issues.push({
+                path: [tableIndex, 'name'],
+                message: `Duplicated table name: ${table.name}`,
+            });
+        }
+        seenTableNames.add(table.name);
+
+        const seenColumnNames = new Set<string>();
+        table.columns.forEach((column, columnIndex) => {
+            if (seenColumnNames.has(column.name)) {
+                issues.push({
+                    path: [tableIndex, 'columns', columnIndex, 'name'],
+                    message: `Duplicated column name in table ${table.name}: ${column.name}`,
+                });
+            }
+            seenColumnNames.add(column.name);
+        });
+    });
+
+    return issues;
+};
+
+export const jsonImportScheme = z.array(tableDataScheme).superRefine((tables, ctx) => {
+    for (const issue of duplicatedNameIssues(tables)) {
+        ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
+    }
+});
 
 export type Table = z.infer<typeof tableDataScheme>;
 export type TablePosition = z.infer<typeof tablePositionScheme>;

@@ -1,21 +1,28 @@
-import { Container, Space, Text } from "@mantine/core";
+import { Box, Group, Paper, Text } from "@mantine/core";
 import ThemeToggleSwitch from "../ThemeToggleSwitch";
 
 function ThemeSetting() {
     return (
-        <Container fluid>
-            <Text fz={32} fw={600}>
+        <Box>
+            <Text fz={24} fw={600}>
                 Theme settings
             </Text>
 
-            <Text fz={14} fw={400} c="dimmed" mt={12} mb={12}>
-                Toggle dark / light theme
-            </Text>
+            <Paper withBorder radius="md" p="md" mt="md">
+                <Group justify="space-between" wrap="nowrap" gap="md">
+                    <Box>
+                        <Text size="sm" fw={500}>
+                            Toggle dark / light theme
+                        </Text>
+                        <Text size="xs" c="dimmed" mt={2}>
+                            The editor and the canvas follow the selected color scheme.
+                        </Text>
+                    </Box>
 
-            <ThemeToggleSwitch />
-
-            <Space h="lg" />
-        </Container>
+                    <ThemeToggleSwitch />
+                </Group>
+            </Paper>
+        </Box>
     )
 }
 

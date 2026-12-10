@@ -1,17 +1,14 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import Sitemap from "vite-plugin-sitemap";
-import { codeInspectorPlugin } from "code-inspector-plugin";
+import { tabToComponents } from "tab-to-components";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ command }) => {
     if (command === "serve") { // dev
         return {
             plugins: [
-                codeInspectorPlugin({
-                    bundler: "vite",
-                    hotKeys: ["altKey"],
-                }),
+               tabToComponents(),
                 react(),
             ],
             build: {
@@ -25,11 +22,20 @@ export default defineConfig(({ command }) => {
                 react(),
                 Sitemap(),
             ],
-            esbuild: {
-                drop: ["console", "debugger"],
-            },
             build: {
                 sourcemap: false,
+                // Vite 8 uses Rolldown + Oxc: `esbuild.drop` is no longer honoured.
+                // Dropping console/debugger calls is now done by the Oxc minifier.
+                rolldownOptions: {
+                    output: {
+                        minify: {
+                            compress: {
+                                dropConsole: true,
+                                dropDebugger: true,
+                            },
+                        },
+                    },
+                },
             },
             server: {
                 port: 5174,

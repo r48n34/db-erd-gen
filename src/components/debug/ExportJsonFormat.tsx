@@ -4,7 +4,7 @@ import { IconDownload } from '@tabler/icons-react';
 import useTableStore from "../../store/zustandStore";
 
 import { exportJsonFormat } from "../../utilis/dataBase/jsonFormat";
-import { commonSuccessActions } from "../../utilis/notificationUtilis";
+import { notifySuccess } from "../../utilis/notificationUtilis";
 
 function ExportJsonFormat() {
 
@@ -17,7 +17,7 @@ function ExportJsonFormat() {
                     variant="light"
                     onClick={() => {
                         exportJsonFormat(tableArray);
-                        commonSuccessActions();
+                        notifySuccess("JSON file downloaded");
                     }}
                 >
                     <IconDownload size={18} />

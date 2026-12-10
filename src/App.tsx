@@ -2,7 +2,9 @@ import '@mantine/core/styles.css';
 import '@mantine/notifications/styles.css';
 import '@mantine/code-highlight/styles.css';
 
-import 'reactflow/dist/style.css';
+import '@xyflow/react/dist/style.css';
+
+import './styles/global.css';
 
 import { MantineProvider } from '@mantine/core';
 import { ModalsProvider } from '@mantine/modals';
@@ -31,6 +33,7 @@ const shikiAdapter = createShikiAdapter(loadShiki);
 
 import ErrorComp from './components/common/ErrorComp';
 import LoadingPage from './components/common/LoadingPage';
+import theme from './theme';
 
 const MainPage = lazy(() => import('./pages/MainPage'));
 const HomePage = lazy(() => import('./pages/HomePage'));
@@ -51,7 +54,7 @@ function App() {
     return (
         <>
             <Analytics />
-            <MantineProvider defaultColorScheme="dark">
+            <MantineProvider theme={theme} defaultColorScheme="dark">
                 <CodeHighlightAdapterProvider adapter={shikiAdapter}>
                     <ModalsProvider>
                         <Notifications />

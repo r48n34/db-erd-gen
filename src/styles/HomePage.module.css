@@ -1,0 +1,11 @@
+.dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: var(--mantine-color-default-border);
+}
+
+.windowBar {
+    border-bottom: 1px solid var(--mantine-color-default-border);
+    background-color: var(--app-node-header-bg);
+}

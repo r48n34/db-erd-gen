@@ -1,0 +1,102 @@
+/*
+ * App-wide styles layered on top of Mantine and the xyflow stylesheet.
+ *
+ * xyflow ships its rules inside `@layer xyflow`, so these unlayered rules win
+ * regardless of import order. Every colour is a Mantine token, so the light and
+ * dark schemes stay in sync with the theme toggle.
+ */
+
+:root {
+    --app-canvas-bg: var(--mantine-color-gray-0);
+    --app-canvas-dot: var(--mantine-color-gray-3);
+    --app-node-bg: var(--mantine-color-white);
+    --app-node-header-bg: var(--mantine-color-gray-0);
+    --app-node-border: var(--mantine-color-gray-2);
+    --app-edge: var(--mantine-color-gray-5);
+    --app-edge-selected: var(--mantine-color-blue-6);
+    --app-split-bar: var(--mantine-color-gray-2);
+    --app-split-bar-hover: var(--mantine-color-blue-5);
+    --app-scrollbar: var(--mantine-color-gray-4);
+}
+
+[data-mantine-color-scheme='dark'] {
+    --app-canvas-bg: var(--mantine-color-dark-8);
+    --app-canvas-dot: var(--mantine-color-dark-4);
+    --app-node-bg: var(--mantine-color-dark-6);
+    --app-node-header-bg: var(--mantine-color-dark-7);
+    --app-node-border: var(--mantine-color-dark-4);
+    --app-edge: var(--mantine-color-dark-3);
+    --app-edge-selected: var(--mantine-color-blue-5);
+    --app-split-bar: var(--mantine-color-dark-4);
+    --app-split-bar-hover: var(--mantine-color-blue-6);
+    --app-scrollbar: var(--mantine-color-dark-4);
+}
+
+html,
+body,
+#root {
+    height: 100%;
+}
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--app-scrollbar) transparent;
+}
+
+/* ---------------------------------------------------------------- canvas */
+
+[data-mantine-color-scheme='dark'] .react-flow {
+    color-scheme: dark;
+}
+
+[data-mantine-color-scheme='light'] .react-flow {
+    color-scheme: light;
+}
+
+.react-flow {
+    --xy-background-color: var(--app-canvas-bg);
+    --xy-background-pattern-dots-color: var(--app-canvas-dot);
+    --xy-edge-stroke: var(--app-edge);
+    --xy-edge-stroke-selected: var(--app-edge-selected);
+    --xy-edge-stroke-width: 1.5;
+    --xy-attribution-background-color: transparent;
+    --xy-controls-button-background-color: var(--app-node-bg);
+    --xy-controls-button-background-color-hover: var(--app-node-header-bg);
+    --xy-controls-button-color: var(--mantine-color-text);
+    --xy-controls-button-border-color: var(--app-node-border);
+    --xy-controls-box-shadow: var(--mantine-shadow-sm);
+}
+
+.react-flow__controls {
+    border: 1px solid var(--app-node-border);
+    border-radius: var(--mantine-radius-md);
+    overflow: hidden;
+}
+
+.react-flow__controls-button:last-child {
+    border-bottom: none;
+}
+
+.react-flow__attribution {
+    font-size: 10px;
+    color: var(--mantine-color-dimmed);
+}
+
+/* The table card keeps a stable global class so the selection ring can be
+   styled from here without knowing the CSS module hash. */
+.react-flow__node.selected .db-node-card,
+.react-flow__node:focus-visible .db-node-card {
+    border-color: var(--mantine-primary-color-filled);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--mantine-primary-color-filled) 35%, transparent);
+}
+
+/* ------------------------------------------------------------- split bar */
+
+.w-split {
+    --w-split-bar-background: transparent;
+    --w-split-bar-shadow: var(--app-split-bar);
+    --w-split-bar-hover-background: var(--app-split-bar-hover);
+    --w-split-line-bar-background: var(--app-split-bar);
+    --w-split-line-bar-hover-border-color: var(--app-split-bar-hover);
+    --w-split-line-bar-active-background: var(--app-split-bar-hover);
+}

@@ -1,10 +1,12 @@
 import { PostgresTypeArray, postgresTypeArray } from "../../data/database/postgresType";
 import { Table } from "../../interface/inputData";
+import { sortTablesByDependency } from "./typeLookup";
 
 export function tableDataToPostgresScheme(tables: Table[]){
     let schemeArray:string[] = [];
 
-    for(let table of tables){
+    // Referenced tables have to exist before a FOREIGN KEY can point at them
+    for(let table of sortTablesByDependency(tables)){
         let tableStr:string[] = []
 
         for(let col of table.columns){

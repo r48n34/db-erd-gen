@@ -1,5 +1,5 @@
 // import React from 'react';
-import { useReactFlow, getRectOfNodes, getTransformForBounds } from 'reactflow';
+import { useReactFlow, getNodesBounds, getViewportForBounds } from '@xyflow/react';
 import { toPng } from 'html-to-image';
 import { ActionIcon, Tooltip } from '@mantine/core';
 import { IconCamera } from '@tabler/icons-react';
@@ -20,8 +20,8 @@ function DownloadButton() {
         const imageWidth = 1024;
         const imageHeight = 768;
 
-        const nodesBounds = getRectOfNodes(getNodes());
-        const transform = getTransformForBounds(nodesBounds, imageWidth, imageHeight, 0.5, 2);
+        const nodesBounds = getNodesBounds(getNodes());
+        const transform = getViewportForBounds(nodesBounds, imageWidth, imageHeight, 0.5, 2);
 
         if(document.querySelector('.react-flow__viewport')){
             toPng(document.querySelector('.react-flow__viewport') as any, {
@@ -29,9 +29,9 @@ function DownloadButton() {
                 width: imageWidth,
                 height: imageHeight,
                 style: {
-                    width: imageWidth + "",
-                    height: imageHeight + "",
-                    transform: `translate(${transform[0]}px, ${transform[1]}px) scale(${transform[2]})`,
+                    width: `${imageWidth}px`,
+                    height: `${imageHeight}px`,
+                    transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.zoom})`,
                 },
             }).then(downloadImage);
         }

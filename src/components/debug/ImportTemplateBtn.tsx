@@ -3,7 +3,7 @@ import { openConfirmModal } from '@mantine/modals';
 import { IconListDetails } from '@tabler/icons-react';;
 
 import { importString } from "../../data/testInputData";
-import { commonSuccessActions } from "../../utilis/notificationUtilis";
+import { notifySuccess } from "../../utilis/notificationUtilis";
 import { importJsonFormat } from "../../utilis/dataBase/jsonFormat";
 
 import useTableStore from "../../store/zustandStore";
@@ -13,6 +13,7 @@ function ImportTemplateBtn() {
 
     const openModal = () => openConfirmModal({
         title: 'Confirm',
+        centered: true,
         children: (
             <Text size="sm">
                 The current table scheme will be deleted. Are you sure to do this?
@@ -23,7 +24,10 @@ function ImportTemplateBtn() {
         onConfirm: () => {
             const result = importJsonFormat(importString);
             importTableObj(result);
-            commonSuccessActions();
+            notifySuccess("Example schema loaded", {
+                actionLabel: "Undo",
+                onAction: () => useTableStore.getState().undo(),
+            });
         },
     });
 

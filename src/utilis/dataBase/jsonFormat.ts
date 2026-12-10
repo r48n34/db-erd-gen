@@ -2,7 +2,7 @@ import { toDownloadFile } from "./downloadFile";
 import { Table } from "../../interface/inputData";
 
 export function exportJsonFormat(tables: Table[]){
-    const jsonString = `data:text/json;chatset=utf-8,${encodeURIComponent(
+    const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(
         JSON.stringify(tables)
     )}`;
 

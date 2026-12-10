@@ -1,11 +1,12 @@
 import { IconSun, IconMoonStars } from '@tabler/icons-react';
-import { useMantineColorScheme, useMantineTheme, rem, Switch } from '@mantine/core';
+import { useComputedColorScheme, useMantineColorScheme, useMantineTheme, rem, Switch } from '@mantine/core';
 
 function ThemeToggleSwitch({ ...props }) {
 
     const theme = useMantineTheme();
-    const { colorScheme, toggleColorScheme } = useMantineColorScheme();
-    const dark = colorScheme === 'dark';
+    const { toggleColorScheme } = useMantineColorScheme();
+    // colorScheme can be 'auto', so the resolved value has to be used
+    const dark = useComputedColorScheme('light', { getInitialValueInEffect: true }) === 'dark';
 
     const sunIcon = (
         <IconSun
@@ -25,13 +26,13 @@ function ThemeToggleSwitch({ ...props }) {
 
     return (
         <Switch
+            {...props}
             size="sm"
             color="dark.4"
             onLabel={sunIcon}
             offLabel={moonIcon}
             checked={!dark}
             onChange={toggleColorScheme}
-            {...props}
         />
     );
 }

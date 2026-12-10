@@ -1,20 +1,26 @@
-import { postgresTypeArray } from "../../data/database/postgresType";
 import { Table } from "../../interface/inputData";
-import { firstStrUpper, tab } from "../generateTab";
+import { getPostgresType, sortTablesByDependency } from "./typeLookup";
+import { tab } from "../generateTab";
+import { toIdentifier, toPascalIdentifier } from "../identifierUtils";
 
-function snakeToCamel(snakeStr: string): string {
+function rawSnakeToCamel(snakeStr: string): string {
   return snakeStr
     .split('_')
     .map((word, index) => {
       word = word.toLowerCase();
       if (index === 0) {
-        // For first word, remove trailing 's' if present for singular form like 'users' to 'user'
-        return word.endsWith('s') ? word.slice(0, -1) : word;
+        return word;
       }
       // Capitalize first letter of other words
       return word.charAt(0).toUpperCase() + word.slice(1);
     })
     .join('');
+}
+
+// camelCasing alone is not enough: "my-table" stays "my-table", which is not a
+// valid JS identifier, so the remaining illegal characters are replaced
+function camelIdentifier(rawName: string): string {
+  return toIdentifier(rawSnakeToCamel(rawName));
 }
 
 export function tableDataToDrizzleScheme(tables: Table[], dbTypes: "postgresql" | "mySQL" | "sqlite" | "" = "postgresql"){
@@ -30,15 +36,46 @@ export function tableDataToDrizzleScheme(tables: Table[], dbTypes: "postgresql" 
         ? { from: "drizzle-orm/mysql-core", table: "mysqlTable" }
         : { from: "drizzle-orm/pg-core", table: "pgTable" }
 
-    for(let table of tables){
+    const tableNameSet = new Set(tables.map(v => v.name));
+
+    // Reverse lookup: which tables reference this one. Built once instead of
+    // scanning every table and every column inside the per-table loop, which
+    // made this generator O(tables² x columns).
+    const referencedBy = new Map<string, Table[]>();
+    const seenReference = new Set<string>();
+    for (const candidate of tables) {
+        for (const column of candidate.columns) {
+            const target = column.foreignTo?.name;
+            if (!target || target === candidate.name || !tableNameSet.has(target)) {
+                continue;
+            }
+            // A table is listed once per referenced table, even when several of
+            // its columns point at the same target: a duplicate many() entry
+            // would repeat a relation key inside one relations() block.
+            const pairKey = target + "\u0000" + candidate.name;
+            if (seenReference.has(pairKey)) {
+                continue;
+            }
+            seenReference.add(pairKey);
+
+            const list = referencedBy.get(target);
+            if (list) {
+                list.push(candidate);
+            }
+            else {
+                referencedBy.set(target, [candidate]);
+            }
+        }
+    }
+
+    for(let table of sortTablesByDependency(tables)){
         let tableStr: string[] = []
 
         for(let col of table.columns){
 
-            const targetTypeInd = postgresTypeArray.findIndex( v => v.value === col.dataType );
-            const currentType = postgresTypeArray[targetTypeInd]
+            const currentType = getPostgresType(col.dataType)
 
-            const dataType = dbTypes === "postgresql"
+            const rawDataType = dbTypes === "postgresql"
                 ? currentType.drizzleKey.psql
                 : dbTypes === "sqlite"
                 ? currentType.drizzleKey.sqlite
@@ -46,118 +83,89 @@ export function tableDataToDrizzleScheme(tables: Table[], dbTypes: "postgresql" 
                 ? currentType.drizzleKey.mySQL
                 : currentType.drizzleKey.psql
 
-            !!dataType && importSet.add(dataType?.split("(")[0])
+            const dataType = rawDataType ?? "text()"
 
-            const camoWord = snakeToCamel(col.name)
+            importSet.add(dataType.split("(")[0])
+
+            const camoWord = camelIdentifier(col.name)
 
             let finalStrs = tab(1) + `${camoWord}: ${dataType}`;
 
-            if(col.isPrimaryKey){
-                finalStrs = tab(1) + `${camoWord}: integer().primaryKey().generatedByDefaultAsIdentity()`;
+            // Some dialect mappings (e.g. sqlite serial) already declare the primary key
+            if(col.isPrimaryKey && !dataType.includes("primaryKey")){
+                finalStrs += `.primaryKey()`;
             }
 
-            col.foreignTo && (finalStrs += `.references(() => ${col.foreignTo.name}.${col.foreignTo.column})`)
+            // Only emit a reference when the target table is part of this scheme
+            if(col.foreignTo && tableNameSet.has(col.foreignTo.name)){
+                finalStrs += `.references(() => ${camelIdentifier(col.foreignTo.name)}.${camelIdentifier(col.foreignTo.column)})`
+            }
             col.notNull && (finalStrs += `.notNull()`);
             col.unique  && (finalStrs += `.unique()`);
-            
+
             tableStr.push(finalStrs)
         }
 
-        const camoWordTable = snakeToCamel(table.name)
+        const camoWordTable = camelIdentifier(table.name)
 
         const finalTableStr = `export const ${camoWordTable} = ${importType.table}("${table.name}", { \n`
-            + tableStr.join(",\n") 
+            + tableStr.join(",\n")
             + `\n}); \n`;
-            
-        schemeArray.push(finalTableStr);
-        schemeArray.push(`export type ${firstStrUpper(camoWordTable)} = typeof ${camoWordTable}.$inferSelect;\n`);
 
-        const isBeingReferencesLs = tables.filter( t => 
-            t.columns.filter( c => c.foreignTo && c.foreignTo.name === table.name).length >= 1
-        )
-        
-        const haveForeginLs = table.columns.filter( t => !!t.foreignTo )
+        schemeArray.push(finalTableStr);
+        schemeArray.push(`export type ${toPascalIdentifier(camoWordTable)} = typeof ${camoWordTable}.$inferSelect;\n`);
+
+        const isBeingReferencesLs = referencedBy.get(table.name) ?? []
+
+        const haveForeginLs = table.columns.filter( t => !!t.foreignTo && tableNameSet.has(t.foreignTo.name))
         if(haveForeginLs.length >= 1 || isBeingReferencesLs.length >= 1){
 
-            const beRelationOrmLs = isBeingReferencesLs.map( v => {
-                const camoWordRelationship = snakeToCamel(v.name)
+            const relationEntries: string[] = [];
 
-                return tab(1) + `${camoWordRelationship}: many(${camoWordRelationship})`
+            for(const v of isBeingReferencesLs){
+                const camoWordRelationship = camelIdentifier(v.name)
+                relationEntries.push(tab(1) + `${camoWordRelationship}: many(${camoWordRelationship})`)
             }
-            )
 
-            const relationOrmLs = haveForeginLs.map( v => {
-                const camoWordRelationship = snakeToCamel(v.foreignTo?.name!)
-                const camoWordForColRelationship = snakeToCamel(v.foreignTo?.column!)
+            // A relation key must be unique inside one relations() block, so fall
+            // back to the foreign key column name when the same table is
+            // referenced more than once (or when a table references itself).
+            const targetKeyCount = new Map<string, number>();
+            for(const v of haveForeginLs){
+                const key = camelIdentifier(v.foreignTo!.name)
+                targetKeyCount.set(key, (targetKeyCount.get(key) ?? 0) + 1)
+            }
 
-                const camoWordTableRelationship = snakeToCamel(table.name)
-                const camoWordColNameRelationship = snakeToCamel(v.name)
+            for(const v of haveForeginLs){
+                const camoWordRelationship = camelIdentifier(v.foreignTo!.name)
+                const camoWordForColRelationship = camelIdentifier(v.foreignTo!.column)
 
-                return tab(1) + `${camoWordRelationship}: one(${camoWordRelationship}, { fields: [${camoWordTableRelationship}.${camoWordColNameRelationship}], references: [${camoWordRelationship}.${camoWordForColRelationship}] })`
-            })
+                const camoWordTableRelationship = camelIdentifier(table.name)
+                const camoWordColNameRelationship = camelIdentifier(v.name)
 
-            const camoWordTableRelationship = snakeToCamel(table.name)
+                const isSelfReference = v.foreignTo!.name === table.name
+                const relationKey = isSelfReference || (targetKeyCount.get(camoWordRelationship) ?? 0) > 1
+                    ? camoWordColNameRelationship
+                    : camoWordRelationship
+
+                relationEntries.push(
+                    tab(1) + `${relationKey}: one(${camoWordRelationship}, { fields: [${camoWordTableRelationship}.${camoWordColNameRelationship}], references: [${camoWordRelationship}.${camoWordForColRelationship}] })`
+                )
+            }
+
+            const camoWordTableRelationship = camelIdentifier(table.name)
 
             schemeArray.push(
                 `export const ${camoWordTableRelationship}Relations = relations(${camoWordTableRelationship}, ({ one, many }) => ({\n`
-                + beRelationOrmLs.join(",\n")
-                + relationOrmLs.join(",\n")
+                + relationEntries.join(",\n")
                 + "\n}));\n"
             );
 
         }
-        
+
     }
 
     return `import { ${importType.table}, ${Array.from(importSet).join(", ")} } from "${importType.from}";\n`
         + `import { relations } from "drizzle-orm";\n\n`
         + schemeArray.join("\n")
 }
-
-// https://github.com/RobinBlomberg/kysely-codegen
-// export function tableDataToKyselyTypescriptScheme(
-//     tables: Table[]
-// ){
-
-//     let schemeArray: string[] = [];
-//     let schemeTableTypesArray: string[] = [];
-
-//     for(let table of tables){
-
-//         const uppperName = table.name.charAt(0).toUpperCase() + table.name.slice(1);
-//         schemeTableTypesArray.push(tab(1) + `${table.name} : ${uppperName}Table`);
-
-//         let tableStr: string[] = []
-
-//         for(let col of table.columns){
-
-//             const targetTypeInd = postgresTypeArray.findIndex( v => v.value === col.dataType );
-//             let currentType = postgresTypeArray[targetTypeInd].tsTypes + (col.notNull || col.isPrimaryKey ? "" : " | null")
-
-//             if(postgresTypeArray[targetTypeInd].value === "serial"){
-//                 currentType = "Generated<number>"
-//             }
-
-//             let finalStrs = tab(1) + `${col.name}: ${currentType}`;
-//             tableStr.push(finalStrs);
-
-//         }
-
-//         const finalTableStr = `export interface ${uppperName}Table { \n`
-//             + tableStr.join("\n") + `\n } \n \n`
-//             + `export type ${uppperName} = Selectable<${uppperName}Table> \n`
-//             + `export type New${uppperName} = Insertable<${uppperName}Table> \n`
-//             + `export type ${uppperName}Update = Updateable<${uppperName}Table> \n `
-            
-//         schemeArray.push(finalTableStr);
-//     }
-
-//     return `import { ColumnType, Generated, Insertable, Selectable, Updateable } from 'kysely' \n \n`
-//         + `export interface Database { \n`
-//         + schemeTableTypesArray.join("\n")
-//         + `\n} \n\n`
-//         + schemeArray.join("\n")
-
-
-
-// }

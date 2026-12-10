@@ -1,6 +1,7 @@
-import { postgresTypeArray } from "../../data/database/postgresType";
 import { Table } from "../../interface/inputData";
+import { getPostgresType } from "./typeLookup";
 import { tab } from "../generateTab";
+import { toPascalIdentifier, toPropertyKey } from "../identifierUtils";
 
 export function tableDataToYupTypeScheme(tables: Table[]){
 
@@ -11,18 +12,17 @@ export function tableDataToYupTypeScheme(tables: Table[]){
 
         for(let col of table.columns){
 
-            const targetTypeInd = postgresTypeArray.findIndex( v => v.value === col.dataType );
-            const currentType = postgresTypeArray[targetTypeInd].tsTypes
+            const currentType = getPostgresType(col.dataType).tsTypes
 
             const yumVal = `yup.${currentType.toLocaleLowerCase()}()`
             const finalZodValue = col.notNull || col.isPrimaryKey ? `${yumVal}.defined()` : `${yumVal}.nullable()`
 
-            let finalStrs = tab(1) + `${col.name}: ${finalZodValue},`;
+            let finalStrs = tab(1) + `${toPropertyKey(col.name)}: ${finalZodValue},`;
             tableStr.push(finalStrs)
 
         }
 
-        const uppperName = table.name.charAt(0).toUpperCase() + table.name.slice(1);
+        const uppperName = toPascalIdentifier(table.name);
 
         const finalTableStr = `export const ${uppperName}Scheme = yup.object({ \n`
             + tableStr.join("\n") + `\n}) \n`

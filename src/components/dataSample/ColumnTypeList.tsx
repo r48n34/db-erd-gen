@@ -1,49 +1,51 @@
-import { Modal, Group, ActionIcon, Text, Tabs } from "@mantine/core";
+import { Modal, Group, ActionIcon, Text, Tabs, SimpleGrid } from "@mantine/core";
 import { useState } from "react";
 import { postgresTypeArray, postgresTypeGroup } from "../../data/database/postgresType";
-import { IconProgressHelp, IconSettings } from '@tabler/icons-react';
+import { IconProgressHelp } from '@tabler/icons-react';
 
-function ColumnTypeList(){
+function ColumnTypeList() {
     const [opened, setOpened] = useState(false);
 
     return (
-      <>
-        <Modal
-            size={"lg"}
-            opened={opened}
-            onClose={() => setOpened(false)}
-            title="Postgres Type List"
-        >
-            <Tabs>
-                <Tabs.List>
-                    { postgresTypeGroup.map( v => (
-                        <Tabs.Tab key={v} value={v} leftSection={<IconSettings size={14} />}>
-                            {v}
-                        </Tabs.Tab>
+        <>
+            <Modal
+                size={"lg"}
+                opened={opened}
+                onClose={() => setOpened(false)}
+                title="Postgres Type List"
+            >
+                <Tabs defaultValue={postgresTypeGroup[0]}>
+                    <Tabs.List>
+                        {postgresTypeGroup.map(v => (
+                            <Tabs.Tab key={v} value={v}>
+                                {v}
+                            </Tabs.Tab>
+                        ))}
+                    </Tabs.List>
+
+                    {postgresTypeGroup.map(v => (
+                        <Tabs.Panel value={v} pt="sm" key={v}>
+                            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={4}>
+                                {postgresTypeArray
+                                    .filter(k => k.group === v)
+                                    .map(k => <Text key={k.value} size="sm">- {k.label}</Text>)
+                                }
+                            </SimpleGrid>
+                        </Tabs.Panel>
                     ))}
-                </Tabs.List>
 
-                { postgresTypeGroup.map( v => (
-                    <Tabs.Panel value={v} pt="xs" key={v}>
-                        { postgresTypeArray
-                            .filter( k => k.group === v )
-                            .map( k => <Text key={k.value}>- {k.value}</Text> )
-                        }
-                    </Tabs.Panel>
-                ))}
+                </Tabs>
+            </Modal>
 
-            </Tabs>
-        </Modal>
-  
-        <Group>
-            <Text fw={600} fz={14}>Type</Text>
-            <ActionIcon variant="light" size="sm" onClick={ () => setOpened(true) }>
-                <IconProgressHelp size={14} />
-            </ActionIcon>
-        </Group>
-        
-      </>
+            <Group gap={6}>
+                <Text fw={500} fz="sm">Type</Text>
+                <ActionIcon variant="subtle" color="gray" size="sm" onClick={() => setOpened(true)} aria-label="Postgres type list">
+                    <IconProgressHelp size={14} />
+                </ActionIcon>
+            </Group>
+
+        </>
     );
 }
-    
+
 export default ColumnTypeList

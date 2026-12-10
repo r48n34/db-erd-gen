@@ -9,13 +9,14 @@ function GrandMenu() {
 
     return (
         <>
-            <Modal opened={opened} onClose={close} title="" size="75%">
+            <Modal opened={opened} onClose={close} title="Settings" size="lg" centered>
                 <RawMenu />
             </Modal>
 
-            <Tooltip label="Menu">
+            <Tooltip label="Settings">
                 <ActionIcon
-                    variant="light"
+                    variant="subtle"
+                    color="gray"
                     onClick={open}
                     title="Menu"
                 >

@@ -1,6 +1,6 @@
-import { Fragment } from 'react';
+import { Fragment, type ReactElement } from 'react';
 
-import { ActionIcon, Group, Modal, NavLink, Tooltip, Menu } from "@mantine/core";
+import { Button, Group, Modal, NavLink, Menu } from "@mantine/core";
 import useTableStore from "../../store/zustandStore";
 import { IconDownload } from '@tabler/icons-react';
 
@@ -19,7 +19,7 @@ type GeneratedData = {
     downloadFileName: string
     schemeFunc: DBFunc
     codeLanguages: string
-    icon?: JSX.Element
+    icon?: ReactElement
 }
 
 interface TableDataToBtnViewProps {
@@ -42,21 +42,21 @@ function TableDataToBtnView({
         children: (
             <>
                 <Group justify="flex-end" mb={14}>
-                    <Tooltip label="Download SQL">
-                        <ActionIcon
-                            variant="light"
-                            onClick={() => {
-                                data.forEach(v => {
-                                    const str = v.schemeFunc(tableArray)
-                                    const textString = `data:text/json;chatset=utf-8,${encodeURIComponent(str)}`;
+                    <Button
+                        size="xs"
+                        variant="light"
+                        leftSection={<IconDownload size={16} />}
+                        onClick={() => {
+                            data.forEach(v => {
+                                const str = v.schemeFunc(tableArray, v.types)
+                                const textString = `data:text/plain;charset=utf-8,${encodeURIComponent(str)}`;
 
-                                    toDownloadFile(textString, v.downloadFileName)
-                                })
-                            }}
-                        >
-                            <IconDownload size={18} />
-                        </ActionIcon>
-                    </Tooltip>
+                                toDownloadFile(textString, v.downloadFileName)
+                            })
+                        }}
+                    >
+                        Download
+                    </Button>
                 </Group>
 
                 <CodeHighlightTabs
