@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 
 vi.mock('@vercel/analytics/react', () => ({
@@ -13,10 +13,15 @@ vi.mock('../../src/utilis/notificationUtilis', () => ({
     failedDelete: vi.fn(),
 }))
 
+// jsdom does not load the landing page's external stylesheets.
+vi.mock('../../src/hooks/useHomeKit', () => ({
+    useHomeKit: () => true,
+}))
+
 import MainPage from '../../src/pages/MainPage'
 import HomePage from '../../src/pages/HomePage'
 import useTableStore from '../../src/store/zustandStore'
-import { dummySchemeHome } from '../../src/pages/dummyDataTest'
+import { exampleSchema } from '../../src/components/home/homeContent'
 import { importString } from '../../src/data/testInputData'
 import type { Table } from '../../src/interface/inputData'
 import { renderWithProviders } from './testUtils'
@@ -76,48 +81,57 @@ describe('HomePage', () => {
             </MemoryRouter>
         )
 
-    test('renders the hero copy and the clickable call to action', () => {
-        renderHome()
+    const hero = () => within(screen.getByRole('region', { name: 'Schema design in the browser' }))
+    const footer = () => within(screen.getByRole('contentinfo'))
 
-        expect(screen.getByText('graphers')).toBeTruthy()
-        expect(screen.getByText('Open sources, free forever sql scheme design tools')).toBeTruthy()
-        expect(screen.getByRole('button', { name: /Get started/ })).toBeTruthy()
+    afterEach(() => {
+        vi.unstubAllGlobals()
     })
 
-    test('navigates to the main route from the call to action', async () => {
+    test('renders the hero copy and a link to the editor', () => {
         renderHome()
 
-        fireEvent.click(screen.getByRole('button', { name: /Get started/ }))
+        expect(hero().getByRole('heading', { level: 1, name: 'Schema design in the browser' })).toBeTruthy()
+        expect(hero().getByText(/Draw tables and foreign keys/)).toBeTruthy()
+        expect(hero().getByRole('link', { name: 'Start designing' }).getAttribute('href')).toBe('/')
+    })
+
+    test('navigates to the main route from the hero link', async () => {
+        renderHome()
+
+        fireEvent.click(hero().getByRole('link', { name: 'Start designing' }))
 
         expect(await screen.findByText('main route')).toBeTruthy()
     })
 
-    test('renders the read only demo canvas with the home dummy scheme', () => {
+    test('renders the example schema in the desktop hero canvas', () => {
+        vi.stubGlobal('innerWidth', 1440)
         renderHome()
 
-        expect(document.querySelector('.react-flow')).toBeTruthy()
+        const canvas = hero().getByRole('img', { name: /The DB graphers canvas/ })
+        expect(canvas.querySelector('.react-flow')).toBeTruthy()
 
-        // Every dummy table is on the canvas, but the editor chrome (table count,
-        // layout tools, empty state) stays out of the hero
-        for (const table of dummySchemeHome) {
-            expect(screen.getAllByText(table.name).length).toBeGreaterThan(0)
+        for (const table of exampleSchema) {
+            expect(within(canvas).getByText(table.name)).toBeTruthy()
         }
 
-        expect(screen.queryByText(/Table count:/)).toBeNull()
-        expect(screen.queryByRole('button', { name: 'Auto-arrange tables' })).toBeNull()
+        expect(hero().queryByText(/Table count:/)).toBeNull()
+        expect(hero().queryByRole('button', { name: 'Auto-arrange tables' })).toBeNull()
     })
 
     test('renders the footer year and links', () => {
         renderHome()
 
-        expect(screen.getByText(new RegExp(String(new Date().getFullYear())))).toBeTruthy()
-        expect(screen.getByText('Github')).toBeTruthy()
+        expect(footer().getByText(/^© \d{4} Reemo Studio$/)).toBeTruthy()
+        expect(footer().getByRole('link', { name: 'GitHub' }).getAttribute('href')).toBe(
+            'https://github.com/r48n34/db-erd-gen'
+        )
     })
 
-    test('an internal footer link navigates without a full page load', async () => {
+    test('navigates to the main route from the footer link', async () => {
         renderHome()
 
-        fireEvent.click(screen.getByText('DB graphers'))
+        fireEvent.click(footer().getByRole('link', { name: 'Start designing' }))
 
         expect(await screen.findByText('main route')).toBeTruthy()
     })
