@@ -1,7 +1,7 @@
 import { ActionIcon, Tooltip } from "@mantine/core";
 
 import { IconDatabase, IconInfoCircle } from '@tabler/icons-react';
-import { CodeHighlightTabs } from '@mantine/code-highlight';
+import CodePreview from "../common/CodePreview";
 
 import { Table } from "../../interface/inputData";
 import { modals } from '@mantine/modals';
@@ -18,7 +18,7 @@ function TableDataCRUD({ dataTable }: TableDataCRUDProps) {
         size: "85%",
         children: (
             <>
-                <CodeHighlightTabs
+                <CodePreview
                     withExpandButton
                     defaultExpanded
                     code={[

@@ -163,6 +163,21 @@ describe('CommandPalette', () => {
         expect(screen.queryByRole('option', { name: 'users' })).toBeNull()
     })
 
+    test('arrow keys follow displayed group order when ranks interleave', () => {
+        useUiStore.setState({ paletteOpen: true })
+        useTableStore.setState({ tableArray: [{ name: 'table', columns: [] }, { name: 'users', columns: [] }] })
+        renderWithProviders(<CommandPalette />)
+
+        const input = screen.getByLabelText('Search commands')
+        fireEvent.change(input, { target: { value: 'table' } })
+        const rows = screen.getAllByRole('option')
+        expect(rows.length).toBeGreaterThan(2)
+        for (const row of rows.slice(1)) {
+            fireEvent.keyDown(input, { key: 'ArrowDown' })
+            expect(row.getAttribute('aria-selected')).toBe('true')
+        }
+    })
+
     test('a generator opens the code modal', () => {
         useUiStore.setState({ paletteOpen: true })
 

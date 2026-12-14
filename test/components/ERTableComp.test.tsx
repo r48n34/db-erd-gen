@@ -82,6 +82,16 @@ describe('ERTableComp', () => {
         expect(screen.queryByTitle('Download Image')).toBeNull()
     })
 
+    test('only exposes table mutations on editable canvases', () => {
+        const { container, rerender } = renderWithProviders(<ERTableComp tableArray={tables} readOnly />)
+        expect(container.querySelectorAll('.db-node-card')).toHaveLength(2)
+        expect(container.querySelector('.db-node-card button')).toBeNull()
+
+        rerender(<ERTableComp tableArray={tables} />)
+        expect(container.querySelectorAll('button[aria-label="Edit table"]')).toHaveLength(2)
+        expect(container.querySelector('button[aria-label="Actions for users"]')).toBeTruthy()
+    })
+
     test('renders the reload button', async () => {
         renderWithProviders(<ERTableComp tableArray={tables} />)
 

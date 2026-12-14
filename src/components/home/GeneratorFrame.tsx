@@ -74,7 +74,7 @@ export default function GeneratorFrame() {
     const lines = useMemo(() => codeLines(file), [file]);
 
     // Count the lines that fit whole: a wrapped line takes more than one row, so
-    // the rows are measured rather than assumed.
+    // keep the hidden rows measurable so a growing pane can reveal more.
     useLayoutEffect(() => {
         const pane = codeRef.current;
         if (!pane) return;
@@ -93,19 +93,17 @@ export default function GeneratorFrame() {
                 used += h;
                 fit += 1;
             }
-            const next = Math.max(3, fit);
-            if (next !== shown) setShown(next);
+            setShown(Math.max(3, fit));
         };
         measure();
         const observer = new ResizeObserver(measure);
         observer.observe(pane);
         return () => observer.disconnect();
-    }, [file, shown]);
+    }, [file]);
 
     const pick = (id: string) => {
         setItemId(id);
         setFileIndex(0);
-        setShown(MAX_SHOWN);
     };
 
     return (
@@ -181,8 +179,13 @@ export default function GeneratorFrame() {
                     </div>
                     <pre className="ui-code__pre">
                         <code>
-                            {lines.slice(0, shown).map((tokens, i) => (
-                                <span key={i} className="ui-code__ln" data-n={i + 1}>
+                            {lines.slice(0, MAX_SHOWN).map((tokens, i) => (
+                                <span
+                                    key={i}
+                                    className="ui-code__ln"
+                                    data-n={i + 1}
+                                    style={i >= shown ? { visibility: "hidden" } : undefined}
+                                >
                                     {tokens.map((token, j) =>
                                         token.cls ? (
                                             <span key={j} className={token.cls}>

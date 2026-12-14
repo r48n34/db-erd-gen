@@ -4,6 +4,7 @@ import { Column, Table, TablePosition } from '../interface/inputData';
 import { devtools, persist } from 'zustand/middleware'
 import { failedDelete, notifyError } from '../utilis/notificationUtilis';
 import { normalizeName, uniqueTableName } from '../utilis/nameUtils';
+import { withDefaultPositions } from '../utilis/layout/defaultPositions';
 import { uuidGen } from '../utilis/uuidGen';
 
 /** How many schema snapshots can be undone before the oldest one is dropped. */
@@ -142,17 +143,15 @@ const useTableStore = create<DataState>()(
 
                 const previousColumns = currentTables[targetTableObjIndex].columns;
                 const nextColumnNames = new Set(obj.columns.map(v => v.name));
-                const removedColumnNames = previousColumns
+                const removedColumnNames = new Set(previousColumns
                     .map(v => v.name)
-                    .filter(v => !nextColumnNames.has(v));
+                    .filter(v => !nextColumnNames.has(v)));
 
-                // Refuse the update when a column that is still referenced would disappear.
-                // A self reference only blocks the update when the referencing column itself
-                // survives, otherwise dropping both columns at once could never succeed.
-                const danglingReferences = currentTables
-                    .flatMap(table => table.columns
-                        .filter(col => col.foreignTo && col.foreignTo.name === lookupName && removedColumnNames.includes(col.foreignTo.column))
-                        .filter(col => table.name !== lookupName || nextColumnNames.has(col.name))
+                // Most edits remove no columns. For a self reference, check the
+                // submitted columns so an FK can be removed with its target.
+                const danglingReferences = removedColumnNames.size === 0 ? [] : currentTables
+                    .flatMap(table => (table.name === lookupName ? obj.columns : table.columns)
+                        .filter(col => col.foreignTo?.name === lookupName && removedColumnNames.has(col.foreignTo.column))
                     );
 
                 if (danglingReferences.length >= 1) {
@@ -290,7 +289,12 @@ const useTableStore = create<DataState>()(
                         }
                     }
 
-                    const newTableArray = state.tableArray.map((v, index) =>
+                    // Capture the displayed defaults before moving a table. Otherwise
+                    // dragging the rightmost one also moves every unplaced neighbour.
+                    const tables = state.tableArray.some(table => !table.position)
+                        ? withDefaultPositions(state.tableArray)
+                        : state.tableArray;
+                    const newTableArray = tables.map((v, index) =>
                         index === targetTableObjIndex
                             ? { ...v, position: position }
                             : v

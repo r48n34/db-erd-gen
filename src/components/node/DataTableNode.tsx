@@ -1,27 +1,17 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Handle, Position } from '@xyflow/react';
 import { Box, Group, Paper, Text, Tooltip } from '@mantine/core';
 import { Table } from '../../interface/inputData';
-import TableForm from '../leftBar/components/TableForm';
-import NodeActionsMenu from './NodeActionsMenu';
-import { useCanvasInteractive } from '../canvas/CanvasInteractiveContext';
-import useTableStore from '../../store/zustandStore';
 import classes from '../../styles/DataTableNode.module.css';
 import { getHandleTop, getNodeHeight, NODE_HEADER_HEIGHT, NODE_ROW_HEIGHT, NODE_WIDTH } from './nodeLayout';
 
 type DataTableNodeProps = {
     data: Table
+    children?: ReactNode
 }
 
-function DataTableNode({ data }: DataTableNodeProps) {
+function DataTableNode({ data, children }: DataTableNodeProps) {
 
-    const tableArray = useTableStore((state) => state.tableArray);
-    // Read-only canvases (home page, saved-scheme preview) hide the table actions
-    const editable = useCanvasInteractive();
-
-    // Every node subscribes to the store, so an unrelated table update re-renders
-    // all of them. Memoising the rows keeps their element identity stable, which
-    // lets React skip the whole column subtree for a table that did not change.
     const columnRows = useMemo(() => data.columns.map((v, ind) => {
 
         const leftNodeName = `${data.name}_${v.name}_left`
@@ -35,7 +25,7 @@ function DataTableNode({ data }: DataTableNodeProps) {
                     {
                         v.isPrimaryKey
                             ? <Text span className={classes.pk}>PK</Text>
-                            : !!v.foreignTo
+                            : v.foreignTo
                                 ? <Text span className={classes.fk}>FK</Text>
                                 : null
                     }
@@ -94,18 +84,7 @@ function DataTableNode({ data }: DataTableNodeProps) {
                     </Text>
                 </Tooltip>
 
-                <Group gap={2} wrap="nowrap">
-                    <TableForm
-                        mode={'edit'}
-                        editData={data}
-                        allTableData={tableArray}
-                        variant="subtle"
-                        color="gray"
-                        size="sm"
-                    />
-
-                    {editable && <NodeActionsMenu tableName={data.name} />}
-                </Group>
+                {children}
             </Group>
 
             <Box>

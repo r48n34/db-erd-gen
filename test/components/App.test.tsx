@@ -1,17 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
-import type { ReactNode } from 'react'
 
 vi.mock('@vercel/analytics/react', () => ({
     Analytics: () => null,
-}))
-
-// Shiki pulls in a WASM regex engine that cannot stream inside jsdom, so the
-// code highlight adapter is stubbed for this smoke test.
-vi.mock('@mantine/code-highlight', () => ({
-    CodeHighlightAdapterProvider: ({ children }: { children: ReactNode }) => children,
-    createShikiAdapter: () => () => Promise.resolve({}),
 }))
 
 import App from '../../src/App'

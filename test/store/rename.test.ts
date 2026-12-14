@@ -213,6 +213,15 @@ describe('updateTableObj with a previous name', () => {
         expect(failedDelete).not.toHaveBeenCalled()
     })
 
+    test('allows removing a self reference and its target while retaining the source column', () => {
+        useTableStore.setState({ tableArray: [node] })
+        const result = useTableStore.getState().updateTableObj({
+            name: 'node',
+            columns: [{ ...node.columns[1], foreignTo: undefined }],
+        })
+        expect(result).toBe(true)
+    })
+
     test('allows dropping a self referencing column together with its target', () => {
         useTableStore.setState({ tableArray: [node] })
 

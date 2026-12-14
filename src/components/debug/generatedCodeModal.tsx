@@ -1,6 +1,6 @@
 import { Button, Group } from "@mantine/core";
 import { IconDownload } from "@tabler/icons-react";
-import { CodeHighlightTabs, CodeHighlightTabsCode } from "@mantine/code-highlight";
+import CodePreview from "../common/CodePreview";
 import { modals } from "@mantine/modals";
 
 import { Table } from "../../interface/inputData";
@@ -21,20 +21,17 @@ export function openGeneratedCodeModal(title: string, files: GeneratorFile[], ta
         return;
     }
 
-    const code: CodeHighlightTabsCode[] = files.map(file => ({
-        fileName: resolveFileName(file.filename) || file.tabTitle,
+    const now = Date.now();
+    const code = files.map(file => ({
+        fileName: resolveFileName(file.filename, now) || file.tabTitle,
         code: file.schemeFunc(tables, file.types),
         language: file.language,
     }));
 
     const downloadAll = () => {
-        const now = Date.now();
-
-        files.forEach(file => {
-            const codeString = file.schemeFunc(tables, file.types);
-            const textString = `data:text/plain;charset=utf-8,${encodeURIComponent(codeString)}`;
-
-            toDownloadFile(textString, resolveFileName(file.filename, now));
+        code.forEach(file => {
+            const textString = `data:text/plain;charset=utf-8,${encodeURIComponent(file.code)}`;
+            toDownloadFile(textString, file.fileName);
         });
 
         notifySuccess(files.length === 1 ? "File downloaded" : `${files.length} files downloaded`);
@@ -56,7 +53,7 @@ export function openGeneratedCodeModal(title: string, files: GeneratorFile[], ta
                     </Button>
                 </Group>
 
-                <CodeHighlightTabs
+                <CodePreview
                     withExpandButton
                     defaultExpanded
                     code={code}

@@ -27,8 +27,23 @@ import useUiStore from '../store/uiStore';
 import DownloadButton from './leftBar/components/DownloadButton';
 import ReloadButton from './leftBar/components/ReloadButton';
 import CanvasEmptyState from './canvas/CanvasEmptyState';
-import { CanvasInteractiveContext } from './canvas/CanvasInteractiveContext';
+import TableForm from './leftBar/components/TableForm';
+import NodeActionsMenu from './node/NodeActionsMenu';
 import { notifySuccess } from '../utilis/notificationUtilis';
+
+function EditableTableNode({ data }: { data: Table }) {
+    return (
+        <DataTableNode data={data}>
+            <Group gap={2} wrap="nowrap">
+                <TableForm mode="edit" editData={data} variant="subtle" color="gray" size="sm" />
+                <NodeActionsMenu tableName={data.name} />
+            </Group>
+        </DataTableNode>
+    );
+}
+
+const editorNodes = { textUpdater: EditableTableNode };
+const previewNodes = { textUpdater: DataTableNode };
 
 interface ERTableProps {
     tableArray: Table[]
@@ -48,7 +63,7 @@ function ERTableCanvas({ tableArray, updateTablePositions, readOnly = false }: E
     // mutate the schema.
     const editable = !readOnly;
 
-    const update = useTableStore((state) => state.update);
+    const update = useTableStore((state) => editable ? state.update : 0);
     const applyTablePositions = useTableStore((state) => state.applyTablePositions);
 
     const showMiniMap = useSettingStoreStore((state) => state.settings.showMiniMap);
@@ -58,8 +73,10 @@ function ERTableCanvas({ tableArray, updateTablePositions, readOnly = false }: E
     const focusRequest = useUiStore((state) => state.focusRequest);
     const clearFocusRequest = useUiStore((state) => state.clearFocusRequest);
 
-    const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
-    const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
+    const graph = useMemo(() => inputDataToNodeAndEdges(tableArray), [tableArray, update]);
+    const appliedGraph = useRef(graph);
+    const [nodes, setNodes, onNodesChange] = useNodesState<Node>(graph.nodes);
+    const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(graph.edges);
 
     const { fitView } = useReactFlow();
 
@@ -68,14 +85,15 @@ function ERTableCanvas({ tableArray, updateTablePositions, readOnly = false }: E
     const previousTableCount = useRef<number>(tableArray.length);
 
     useEffect(() => {
-        const testData = inputDataToNodeAndEdges(tableArray);
+        if (appliedGraph.current === graph) return;
+        appliedGraph.current = graph;
 
         // Merge into the existing nodes so xyflow state (measured size, selection,
         // dragging) and the node data identity survive a store update.
         setNodes(prevNodes => {
             const prevById = new Map(prevNodes.map(node => [node.id, node]));
 
-            return testData.nodes.map(nextNode => {
+            return graph.nodes.map(nextNode => {
                 const prevNode = prevById.get(nextNode.id);
 
                 if (!prevNode) {
@@ -85,6 +103,9 @@ function ERTableCanvas({ tableArray, updateTablePositions, readOnly = false }: E
                 // Keeping the previous data object lets the memoised rows inside
                 // DataTableNode bail out of re-rendering untouched tables.
                 const keepPrevData = isSameNodeData(prevNode.data, nextNode.data);
+                if (keepPrevData && prevNode.position.x === nextNode.position.x && prevNode.position.y === nextNode.position.y) {
+                    return prevNode;
+                }
 
                 return {
                     ...prevNode,
@@ -93,9 +114,9 @@ function ERTableCanvas({ tableArray, updateTablePositions, readOnly = false }: E
                 };
             });
         });
-        setEdges(testData.edges);
+        setEdges(graph.edges);
 
-    }, [tableArray, update, setNodes, setEdges]);
+    }, [graph, setNodes, setEdges]);
 
     // Fit once the first schema shows up (rehydrated storage, template, import,
     // example) so the diagram is never opened half off-screen.
@@ -143,8 +164,8 @@ function ERTableCanvas({ tableArray, updateTablePositions, readOnly = false }: E
     const onNodeDragStop = useCallback(
         (_: MouseEvent | TouchEvent, node: Node) => {
             const tableName = (node.data as { name?: string } | undefined)?.name ?? '';
-            !!updateTablePositions && updateTablePositions(tableName, node.position);
-        },[updateTablePositions]
+            if (editable) updateTablePositions?.(tableName, node.position);
+        }, [editable, updateTablePositions]
     );
 
     const autoArrange = useCallback(() => {
@@ -160,11 +181,8 @@ function ERTableCanvas({ tableArray, updateTablePositions, readOnly = false }: E
         requestAnimationFrame(() => fitView({ padding: 0.2, duration: 300 }));
     }, [applyTablePositions, fitView]);
 
-    const nodeTypes = useMemo(() => ({ textUpdater: DataTableNode }), []);
-
     return (
         <Box style={{ height: '100%', width: "100%", position: 'relative' }} data-tour="canvas">
-            <CanvasInteractiveContext.Provider value={editable}>
             <ReactFlow
                 nodes={nodes}
                 edges={edges}
@@ -173,10 +191,11 @@ function ERTableCanvas({ tableArray, updateTablePositions, readOnly = false }: E
                 onEdgesChange={onEdgesChange}
                 onNodeDragStop={onNodeDragStop}
 
-                nodeTypes={nodeTypes}
+                nodeTypes={editable ? editorNodes : previewNodes}
 
                 nodesDraggable
                 nodesConnectable={false}
+                deleteKeyCode={null}
                 elementsSelectable
                 snapToGrid={snapToGrid}
                 snapGrid={[16, 16]}
@@ -222,7 +241,6 @@ function ERTableCanvas({ tableArray, updateTablePositions, readOnly = false }: E
                     </Panel>
                 )}
             </ReactFlow>
-            </CanvasInteractiveContext.Provider>
 
             {editable && tableArray.length === 0 && <CanvasEmptyState />}
         </Box>

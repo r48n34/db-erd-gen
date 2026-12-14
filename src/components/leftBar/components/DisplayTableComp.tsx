@@ -76,9 +76,7 @@ function DisplayTableComp() {
                     </Stack>
                 )}
 
-                {/* Each panel holds a TableForm (a useForm instance plus a drag and drop
-                    context). Mounting every panel for a large schema is the most expensive
-                    part of this list, so panels are rendered only once expanded. */}
+                {/* Only render the column list and actions for expanded tables. */}
                 {visibleTables.length > 0 && (
                     <Accordion multiple variant="separated" radius="md" keepMounted={false}>
 

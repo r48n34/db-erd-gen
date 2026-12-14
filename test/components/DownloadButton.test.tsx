@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 
 vi.mock('@xyflow/react', () => ({
@@ -28,7 +28,7 @@ afterEach(() => {
 })
 
 describe('DownloadButton', () => {
-    test('passes pixel units and the viewport transform to toPng', () => {
+    test('passes pixel units and the viewport transform to toPng', async () => {
         const viewport = document.createElement('div')
         viewport.className = 'react-flow__viewport'
         document.body.appendChild(viewport)
@@ -37,7 +37,7 @@ describe('DownloadButton', () => {
 
         fireEvent.click(screen.getByTitle('Download Image'))
 
-        expect(toPng).toHaveBeenCalledTimes(1)
+        await waitFor(() => expect(toPng).toHaveBeenCalledTimes(1))
 
         const options = vi.mocked(toPng).mock.calls[0][1] as {
             width: number

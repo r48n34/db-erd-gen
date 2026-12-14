@@ -218,6 +218,14 @@ describe('immutability', () => {
 })
 
 describe('updateTablePositions', () => {
+    test('dragging an unplaced table keeps its neighbours in place', () => {
+        const tables = useTableStore.getState().tableArray.map(table => ({ ...table, position: undefined }))
+        useTableStore.setState({ tableArray: tables })
+        useTableStore.getState().updateTablePositions('users', { x: 1000, y: 50 })
+
+        expect(useTableStore.getState().tableArray[1].position).toEqual({ x: 600, y: 500 })
+    })
+
     test('stores the new position of an existing table', () => {
         useTableStore.getState().updateTablePositions('users', { x: 11, y: 22 })
 

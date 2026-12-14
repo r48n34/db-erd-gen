@@ -9,21 +9,19 @@ import homeCss from "../styles/homePage.css?inline";
  */
 
 const KIT_STYLES = [
-    "assets/system.css",
-    "assets/ui/cards.css",
-    "assets/ui/base.css",
-    "assets/ui/code/fragment.css",
-    "assets/ui/toggles/fragment.css",
-    "assets/ui/window/fragment.css",
-    "assets/motion/motion.css",
-    "assets/layout/layout.css",
-    "assets/icons/icon.css",
+    "/assets/system.css",
+    "/assets/ui/cards.css",
+    "/assets/ui/base.css",
+    "/assets/ui/code/fragment.css",
+    "/assets/ui/toggles/fragment.css",
+    "/assets/ui/window/fragment.css",
+    "/assets/motion/motion.css",
+    "/assets/layout/layout.css",
 ];
 
 const KIT_MODULES = [
     "/assets/system.js",
     "/assets/motion/motion.js",
-    "/assets/layout/layout.js",
     "/assets/moments/moments.js",
 ];
 
@@ -149,6 +147,16 @@ export function useHomeKit(): boolean {
             document.title = prevTitle;
         });
 
+        // Download the behaviours alongside the styles. Running them must wait
+        // for the page markup because each module binds its handlers on import.
+        for (const url of KIT_MODULES) {
+            const link = document.createElement("link");
+            link.rel = "modulepreload";
+            link.href = url;
+            document.head.appendChild(link);
+            nodes.push(link);
+        }
+
         const enterTimer = window.setTimeout(() => root.classList.add("m-enter-done"), 700);
 
         Promise.all(KIT_STYLES.map((href, i) => addStylesheet(href, `hp-kit-${i}`))).then(() => {
@@ -162,6 +170,7 @@ export function useHomeKit(): boolean {
         return () => {
             cancelled = true;
             window.clearTimeout(enterTimer);
+            root.classList.remove("m-enter-done");
             undo.forEach((fn) => fn());
             nodes.forEach((node) => node.remove());
         };

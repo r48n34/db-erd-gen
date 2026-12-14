@@ -182,7 +182,7 @@ describe('TableForm create mode', () => {
     test('creates a table with a normalised name', async () => {
         openCreateForm()
 
-        expect(await screen.findByText('Create table')).toBeTruthy()
+        expect(await screen.findByPlaceholderText('some_table_name')).toBeTruthy()
 
         fireEvent.change(screen.getByPlaceholderText('some_table_name'), { target: { value: 'My Table' } })
         fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }))
@@ -194,6 +194,24 @@ describe('TableForm create mode', () => {
             expect.objectContaining({ name: 'id', dataType: 'serial', isPrimaryKey: true }),
         ])
         expect(notifySuccess).toHaveBeenCalledTimes(1)
+    })
+
+    test('does not save an incomplete foreign key', async () => {
+        openCreateForm()
+        fireEvent.change(await screen.findByPlaceholderText('some_table_name'), { target: { value: 'posts' } })
+        fireEvent.click(screen.getByRole('switch', { name: 'FK' }))
+        fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }))
+        expect(notifyError).toHaveBeenCalledWith('Cannot save the table', expect.stringContaining('foreign key'))
+        expect(useTableStore.getState().tableArray).toHaveLength(2)
+    })
+
+    test('discards cancelled drafts before the next open', async () => {
+        openCreateForm()
+        fireEvent.change(await screen.findByPlaceholderText('some_table_name'), { target: { value: 'draft' } })
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+        fireEvent.click(screen.getByRole('button', { name: 'Add table' }))
+        const name = await screen.findByPlaceholderText('some_table_name') as HTMLInputElement
+        expect(name.value).toBe('')
     })
 
     test('rejects a table name that already exists after normalisation', async () => {
@@ -255,7 +273,7 @@ describe('TableForm create mode', () => {
     test('adds an empty column through the add button', async () => {
         openCreateForm()
 
-        await screen.findByText('Create table')
+        await screen.findByPlaceholderText('some_table_name')
         fireEvent.click(screen.getByRole('button', { name: '+ Add column' }))
 
         expect(screen.getAllByPlaceholderText('id')).toHaveLength(2)
@@ -328,6 +346,8 @@ describe('TableForm edit mode', () => {
 
         expect(updated?.columns.map(v => v.name)).toContain('created_at')
         expect(updated?.columns).toHaveLength(users().columns.length)
+        expect(useTableStore.getState().forceUpdate).toBe(false)
+        expect(useTableStore.getState().update).toBe(1)
     })
 
     test('resets the form back to the stored values', async () => {
@@ -353,7 +373,7 @@ describe('TableForm default not null setting', () => {
         const view = renderWithProviders(<TableForm mode="create" allTableData={[]} />)
 
         fireEvent.click(view.container.querySelector('.mantine-ActionIcon-root') as HTMLElement)
-        await screen.findByText('Create table')
+        await screen.findByPlaceholderText('some_table_name')
 
         fireEvent.click(screen.getByRole('button', { name: '+ Add column' }))
         fireEvent.change(screen.getByPlaceholderText('some_table_name'), { target: { value: 'posts' } })

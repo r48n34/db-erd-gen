@@ -1,3 +1,6 @@
+import '@mantine/notifications/styles.css';
+import { ModalsProvider } from '@mantine/modals';
+import { Notifications } from '@mantine/notifications';
 import { useEffect } from 'react';
 import Split from '@uiw/react-split';
 import useTableStore from '../store/zustandStore';
@@ -20,7 +23,16 @@ import { canUseGlobalHistory } from '../utilis/keyboardUtils';
 /** Shared with the canvas and the sidebar so no pane hard codes a viewport height. */
 export const HEADER_HEIGHT = 56;
 
-function MainPage() {
+export default function MainPage() {
+    return (
+        <ModalsProvider>
+            <Notifications />
+            <Editor />
+        </ModalsProvider>
+    );
+}
+
+function Editor() {
 
     const forceUpdate = useTableStore((state) => state.forceUpdate);
     const tableArray = useTableStore((state) => state.tableArray);
@@ -38,6 +50,11 @@ function MainPage() {
     // The save indicator needs to know when the persisted schema has been read
     // back, otherwise it claims "saved" before the first paint.
     useEffect(() => {
+        // Zustand omits the persist API if the browser denies storage access.
+        if (!useTableStore.persist) {
+            useTableStore.getState().setHydrated();
+            return;
+        }
         if (useTableStore.persist.hasHydrated()) {
             useTableStore.getState().setHydrated();
         }
@@ -109,5 +126,3 @@ function MainPage() {
         </AppShell>
     )
 }
-
-export default MainPage

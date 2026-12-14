@@ -23,6 +23,10 @@ import { notifySuccess } from '../../utilis/notificationUtilis';
 function CommandPalette() {
 
     const opened = useUiStore((state) => state.paletteOpen);
+    return opened ? <PaletteDialog /> : null;
+}
+
+function PaletteDialog() {
     const closePalette = useUiStore((state) => state.closePalette);
     const requestFocus = useUiStore((state) => state.requestFocus);
     const requestCreateTable = useUiStore((state) => state.requestCreateTable);
@@ -164,8 +168,11 @@ function CommandPalette() {
         openShortcuts, requestFocus,
     ]);
 
-    const visible = useMemo(() => filterCommands(commands, query), [commands, query]);
-    const groups = useMemo(() => groupCommands(visible), [visible]);
+    const groups = useMemo(() => groupCommands(filterCommands(commands, query)), [commands, query]);
+    // A ranked search can interleave groups. Keyboard navigation follows the
+    // displayed order, including when a group has several non-adjacent matches.
+    const visible = useMemo(() => groups.flatMap(group => group.items), [groups]);
+    const indices = useMemo(() => new Map(visible.map((item, index) => [item, index])), [visible]);
 
     // A narrower result list must not keep a selection that no longer exists.
     useEffect(() => {
@@ -173,16 +180,10 @@ function CommandPalette() {
     }, [query]);
 
     useEffect(() => {
-        if (!opened) {
-            setQuery('');
-            setActiveIndex(0);
-            return;
-        }
-
         // Autofocus has to wait for the modal transition to mount the input
         const frame = requestAnimationFrame(() => inputRef.current?.focus());
         return () => cancelAnimationFrame(frame);
-    }, [opened]);
+    }, []);
 
     const runCommand = useCallback((command: Command) => {
         if (command.disabled) {
@@ -218,7 +219,7 @@ function CommandPalette() {
 
     return (
         <Modal
-            opened={opened}
+            opened
             onClose={closePalette}
             withCloseButton={false}
             size={560}
@@ -256,7 +257,7 @@ function CommandPalette() {
                             </Text>
 
                             {group.items.map(command => {
-                                const index = visible.indexOf(command);
+                                const index = indices.get(command)!;
                                 const isActive = index === activeIndex;
 
                                 return (

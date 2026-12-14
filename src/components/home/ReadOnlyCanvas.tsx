@@ -1,7 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { ReactFlow, ReactFlowProvider, useEdgesState, useNodesState, useReactFlow } from "@xyflow/react";
 import DataTableNode from "../node/DataTableNode";
-import { CanvasInteractiveContext } from "../canvas/CanvasInteractiveContext";
 import { inputDataToNodeAndEdges } from "../../utilis/inputData/inputDataToNode";
 import type { Table } from "../../interface/inputData";
 
@@ -62,12 +61,10 @@ function Canvas({ tables, viewport, fit }: ReadOnlyCanvasProps) {
  */
 export default function ReadOnlyCanvas(props: ReadOnlyCanvasProps) {
     return (
-        <CanvasInteractiveContext.Provider value={false}>
-            <ReactFlowProvider>
-                <div className={props.className ?? ""} aria-hidden="true">
-                    <Canvas {...props} />
-                </div>
-            </ReactFlowProvider>
-        </CanvasInteractiveContext.Provider>
+        <ReactFlowProvider>
+            <div className={props.className ?? ""} aria-hidden="true">
+                <Canvas {...props} />
+            </div>
+        </ReactFlowProvider>
     );
 }

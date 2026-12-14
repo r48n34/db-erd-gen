@@ -1,81 +1,48 @@
-import { Node, Edge } from "@xyflow/react";
-import { Table } from "../../interface/inputData";
+import type { Node, Edge } from "@xyflow/react";
+import type { Table } from "../../interface/inputData";
+import { withDefaultPositions } from "../layout/defaultPositions";
 
-export function inputDataToNodeAndEdges(tablesArr: Table[]){
+export function inputDataToNodeAndEdges(tables: Table[]) {
+    const nodes: Node[] = [];
+    const edges: Edge[] = [];
 
-    const initNodes: Node[] = [];
-    const initialEdges: Edge[] = [];
-
-    const tableColumnMap = new Map<string, Set<string>>(
-        tablesArr.map(v => [v.name, new Set(v.columns.map(c => c.name))])
-    );
-
-    // New tables are placed after the right-most table that already has a position
-    let initTableDistance: number = 200;
-    for(const table of tablesArr){
-        if(table.position){
-            initTableDistance = Math.max(initTableDistance, table.position.x + 250);
-        }
+    // References and nodes must agree on the first occurrence of a duplicate.
+    const byName = new Map<string, Table>();
+    for (const table of tables) {
+        if (!byName.has(table.name)) byName.set(table.name, table);
     }
 
-    // A table name is the node id, so a duplicate would collide as a React key
-    // and make the second table unreachable. The generators keep the first one,
-    // so the canvas does the same.
-    const seenTableNames = new Set<string>();
+    const columnNames = new Map<string, Set<string>>();
+    for (const table of withDefaultPositions([...byName.values()])) {
+        const { name, columns, position } = table;
+        nodes.push({ id: name, type: "textUpdater", position, data: { name, columns, position } });
 
-    for(let table of tablesArr){
+        for (const column of columns) {
+            const target = column.foreignTo;
+            if (!target) continue;
 
-        const name = table.name;
+            const source = byName.get(target.name);
+            if (!source) continue;
 
-        if(seenTableNames.has(name)){
-            continue;
-        }
-        seenTableNames.add(name);
-
-        // Create Edge checking
-        for(let k of table.columns){
-            if(!!k.foreignTo){
-
-                const sourceHandle = `${k.foreignTo!.name}_${k.foreignTo!.column}_right`
-                const targetHandle = `${name}_${k.name}_left`
-
-                // Skip references that point at a table or column that is not part of this scheme
-                const sourceColumns = tableColumnMap.get(k.foreignTo!.name);
-                if(!sourceColumns || !sourceColumns.has(k.foreignTo!.column)){
-                    continue;
-                }
-
-                initialEdges.push({
-                    "id": `reactflow__${sourceHandle}_${targetHandle}_gen`,
-                    "source": k.foreignTo!.name,
-                    "sourceHandle": sourceHandle,
-                    "target": name,
-                    "targetHandle": targetHandle,
-                })
+            // Only index columns in tables that are actually referenced.
+            let names = columnNames.get(source.name);
+            if (!names) {
+                names = new Set(source.columns.map((item) => item.name));
+                columnNames.set(source.name, names);
             }
+            if (!names.has(target.column)) continue;
+
+            const sourceHandle = `${source.name}_${target.column}_right`;
+            const targetHandle = `${name}_${column.name}_left`;
+            edges.push({
+                id: `reactflow__${sourceHandle}_${targetHandle}_gen`,
+                source: source.name,
+                sourceHandle,
+                target: name,
+                targetHandle,
+            });
         }
-
-        const tableInfo = {
-            name: name,
-            columns: table.columns,
-            position: table.position || { x: initTableDistance, y: 500 }
-        } 
-
-        initNodes.push({ 
-            id: name, 
-            type: 'textUpdater',
-            position: table.position || { x: initTableDistance, y: 500 },
-            data: tableInfo
-        })
-
-        if(!table.position){
-            initTableDistance += 250;
-        }
-    } 
-
-    return {
-        nodes: initNodes,
-        edges: initialEdges
     }
 
+    return { nodes, edges };
 }

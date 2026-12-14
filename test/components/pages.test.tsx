@@ -115,6 +115,7 @@ describe('HomePage', () => {
             expect(within(canvas).getByText(table.name)).toBeTruthy()
         }
 
+        expect(canvas.querySelector('.db-node-card button')).toBeNull()
         expect(hero().queryByText(/Table count:/)).toBeNull()
         expect(hero().queryByRole('button', { name: 'Auto-arrange tables' })).toBeNull()
     })

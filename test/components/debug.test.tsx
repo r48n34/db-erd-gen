@@ -39,7 +39,12 @@ vi.mock('../../src/utilis/dataBase/jsonFormat', async (importOriginal) => {
     }
 })
 
+vi.mock('../../src/utilis/dataBase/downloadFile', () => ({ toDownloadFile: vi.fn() }))
+vi.mock('../../src/components/common/CodePreview', () => ({ default: () => null }))
+
 import { modals } from '@mantine/modals'
+import { openGeneratedCodeModal } from '../../src/components/debug/generatedCodeModal'
+import { toDownloadFile } from '../../src/utilis/dataBase/downloadFile'
 import { notifySuccess } from '../../src/utilis/notificationUtilis'
 import { exportJsonFormat } from '../../src/utilis/dataBase/jsonFormat'
 import DeleteAllData from '../../src/components/debug/DeleteAllData'
@@ -144,6 +149,20 @@ describe('ExportJsonFormatView', () => {
 
         expect(options.title).toBe('JSON Code')
     })
+})
+
+test('downloads the exact preview without regenerating the file or changing its timestamp', () => {
+    const schemeFunc = vi.fn(() => 'SELECT 1')
+    const time = vi.spyOn(Date, 'now').mockReturnValue(123)
+    openGeneratedCodeModal('SQL', [
+        { tabTitle: 'SQL', filename: '{timestamp}_tables.sql', language: 'sql', schemeFunc },
+    ], tables())
+    time.mockRestore()
+    const { children } = vi.mocked(modals.open).mock.calls[0][0]
+    renderWithProviders(<>{children}</>)
+    fireEvent.click(screen.getByRole('button', { name: 'Download' }))
+    expect(schemeFunc).toHaveBeenCalledTimes(1)
+    expect(toDownloadFile).toHaveBeenCalledWith('data:text/plain;charset=utf-8,SELECT%201', '123_tables.sql')
 })
 
 describe('TableDataCRUD', () => {

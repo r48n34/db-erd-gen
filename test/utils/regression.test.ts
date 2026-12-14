@@ -114,7 +114,7 @@ describe('inputDataToNodeAndEdges', () => {
         const { nodes } = inputDataToNodeAndEdges([parent, fresh])
 
         expect(nodes.find(v => v.id === 'parent')?.position).toEqual({ x: 1000, y: 10 })
-        expect(nodes.find(v => v.id === 'fresh')?.position).toEqual({ x: 1250, y: 500 })
+        expect(nodes.find(v => v.id === 'fresh')?.position).toEqual({ x: 1400, y: 500 })
     })
 
     test('gives several new tables different positions', () => {

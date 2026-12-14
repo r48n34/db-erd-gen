@@ -52,24 +52,24 @@ describe('ImportJsonFormat', () => {
         useTableStore.setState({ tableArray: [], update: 0, forceUpdate: false })
     })
 
-    test('opens a modal whose content is a component, not frozen jsx', () => {
+    test('opens the JSON importer on demand', async () => {
         renderWithProviders(<ImportJsonFormat showsFormat="NavLink" />)
 
         fireEvent.click(screen.getByText('Import JSON'))
 
         expect(modals.open).toHaveBeenCalledTimes(1)
 
-        const options = vi.mocked(modals.open).mock.calls[0][0] as { children: ReactElement }
-        expect(typeof options.children.type).toBe('function')
+        const { container } = openModalChildren()
+        expect(await within(container).findByRole('textbox')).toBeTruthy()
     })
 
-    test('imports the default json into the store', () => {
+    test('imports the default json into the store', async () => {
         renderWithProviders(<ImportJsonFormat showsFormat="NavLink" />)
         fireEvent.click(screen.getByText('Import JSON'))
 
         const { container } = openModalChildren()
 
-        fireEvent.click(within(container).getByRole('button', { name: 'Import' }))
+        fireEvent.click(await within(container).findByRole('button', { name: 'Import' }))
 
         expect(useTableStore.getState().tableArray.length).toBeGreaterThan(0)
         expect(notifySuccess).toHaveBeenCalledTimes(1)
@@ -77,29 +77,29 @@ describe('ImportJsonFormat', () => {
         expect(notifyError).not.toHaveBeenCalled()
     })
 
-    test('reports an empty input instead of failing silently', () => {
+    test('reports an empty input instead of failing silently', async () => {
         renderWithProviders(<ImportJsonFormat showsFormat="NavLink" />)
         fireEvent.click(screen.getByText('Import JSON'))
 
         const { container } = openModalChildren()
 
-        const textarea = container.querySelector('textarea') as HTMLTextAreaElement
+        const textarea = await within(container).findByRole('textbox')
         fireEvent.change(textarea, { target: { value: '' } })
-        fireEvent.click(within(container).getByRole('button', { name: 'Import' }))
+        fireEvent.click(await within(container).findByRole('button', { name: 'Import' }))
 
         expect(notifyError).toHaveBeenCalledWith('Import failed', 'The JSON input is empty.')
         expect(useTableStore.getState().tableArray).toEqual([])
     })
 
-    test('reports invalid json', () => {
+    test('reports invalid json', async () => {
         renderWithProviders(<ImportJsonFormat showsFormat="NavLink" />)
         fireEvent.click(screen.getByText('Import JSON'))
 
         const { container } = openModalChildren()
 
-        const textarea = container.querySelector('textarea') as HTMLTextAreaElement
+        const textarea = await within(container).findByRole('textbox')
         fireEvent.change(textarea, { target: { value: 'not json at all' } })
-        fireEvent.click(within(container).getByRole('button', { name: 'Import' }))
+        fireEvent.click(await within(container).findByRole('button', { name: 'Import' }))
 
         expect(notifyError).toHaveBeenCalledWith('Import failed', 'Please check the JSON format.')
         expect(useTableStore.getState().tableArray).toEqual([])

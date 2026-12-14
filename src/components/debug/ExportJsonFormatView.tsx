@@ -3,7 +3,7 @@ import { IconDatabaseExport, IconFileExport } from '@tabler/icons-react';
 
 import useTableStore from "../../store/zustandStore";
 
-import { CodeHighlightTabs } from '@mantine/code-highlight';
+import CodePreview from "../common/CodePreview";
 import ExportJsonFormat from "./ExportJsonFormat";
 import { modals } from "@mantine/modals";
 
@@ -24,7 +24,7 @@ function ExportJsonFormatView({ showsFormat = "NavLink" }: ExportJsonFormatViewP
                 <ExportJsonFormat/>
             </Group>
 
-            <CodeHighlightTabs 
+            <CodePreview
                 withExpandButton
                 defaultExpanded={false}
                 code={[
